@@ -1,23 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Profile - KidzGo{% endblock %}
-
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card">
+            <div class="card-header">
+                <h3>Profile</h3>
+            </div>
             <div class="card-body">
-                <h2 class="card-title">Welcome {{ user.email }}</h2>
-                <div class="mt-4">
-                    <h4>Your Profile</h4>
-                    <p><strong>Email:</strong> {{ user.email }}</p>
-                    <p><strong>Username:</strong> {{ user.username }}</p>
-                    <p><strong>First Name:</strong> {{ user.first_name }}</p>
-                    <p><strong>Last Name:</strong> {{ user.last_name }}</p>
-                </div>
-                <div class="mt-4">
-                    <a href="{% url 'account_logout' %}" class="btn btn-danger">Logout</a>
-                </div>
+                <p><strong>Email:</strong> {{ user.email }}</p>
+                <p><strong>Date Joined:</strong> {{ user.date_joined }}</p>
             </div>
         </div>
     </div>

@@ -16,16 +16,24 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from django.views.generic import RedirectView, TemplateView
-from django.contrib.auth.decorators import login_required
+from django.views.generic import RedirectView
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from users.views import profile_view, home_view
 
 urlpatterns = [
+    path('', home_view, name='home'),
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
     path('dj-rest-auth/', include('dj_rest_auth.urls')),
     path('dj-rest-auth/registration/', include('dj_rest_auth.registration.urls')),
+    path('dj-rest-auth/password/reset/confirm/<str:uidb64>/<str:token>/', 
+         include('dj_rest_auth.urls')),
     path('accounts/', include('allauth.urls')),
+    path('accounts/profile/', profile_view, name='account_profile'),
     path('accounts/google/login/', RedirectView.as_view(url='/accounts/google/login/'), name='google_login'),
-    path('accounts/profile/', login_required(TemplateView.as_view(template_name='account/profile.html')), name='profile'),
-    path('', TemplateView.as_view(template_name='account/login.html'), name='home'),
+    
+    # New API endpoints for profiles
+    path('api/profile/', include('users.urls')),  # Changed from accounts.urls to users.urls
 ]

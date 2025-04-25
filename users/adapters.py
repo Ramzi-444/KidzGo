@@ -1,0 +1,51 @@
+from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from allauth.account.adapter import DefaultAccountAdapter
+from allauth.socialaccount.models import SocialApp
+from django.contrib.auth.models import User
+
+class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
+    def populate_user(self, request, sociallogin, data):
+        user = super().populate_user(request, sociallogin, data)
+        
+        # Get data from Google
+        social_data = sociallogin.account.extra_data
+        
+        # Set username if not set
+        if not user.username:
+            user.username = social_data.get('email').split('@')[0]
+        
+        # Set first and last name
+        if not user.first_name:
+            user.first_name = social_data.get('given_name', '')
+        if not user.last_name:
+            user.last_name = social_data.get('family_name', '')
+            
+        return user
+
+    def get_app(self, request, provider, client_id=None, **kwargs):
+        # If allauth tells us a client_id, use it
+        if client_id:
+            return SocialApp.objects.get(
+                provider=provider,
+                client_id=client_id
+            )
+        # Otherwise (client_id is None), fall back to the one app
+        # you have registered for this provider:
+        app = SocialApp.objects.filter(provider=provider).first()
+        if not app:
+            raise SocialApp.DoesNotExist(
+                f"No SocialApp configured for provider={provider!r}"
+            )
+        return app
+
+class CustomAccountAdapter(DefaultAccountAdapter):
+    def save_user(self, request, user, form, commit=True):
+        user = super().save_user(request, user, form, commit=False)
+        
+        # Set username from email
+        if not user.username:
+            user.username = user.email.split('@')[0]
+            
+        if commit:
+            user.save()
+        return user
