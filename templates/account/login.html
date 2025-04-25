@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Login - KidzGo{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title text-center mb-4">Login</h2>
+                
+                <!-- Social Login Buttons -->
+                <div class="d-grid gap-2 mb-4">
+                    <a href="{% url 'google_login' %}" class="btn btn-danger">
+                        <i class="fab fa-google me-2"></i> Login with Google
+                    </a>
+                </div>
+
+                <div class="text-center">
+                    <hr>
+                    <p class="text-muted">or login with email</p>
+                </div>
+
+                <!-- Email Login Form -->
+                <form method="POST" action="{% url 'account_login' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="login" class="form-label">Email</label>
+                        <input type="email" name="login" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

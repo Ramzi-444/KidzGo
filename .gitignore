@@ -1,0 +1,9 @@
+# Ignore environment file and folders
+.env
+env/
+__pycache__/
+*.pyc
+
+# VSCode and system stuff
+.vscode/
+.DS_Store
