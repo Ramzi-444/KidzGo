@@ -7,3 +7,6 @@ __pycache__/
 # VSCode and system stuff
 .vscode/
 .DS_Store
+
+# Database
+db.sqlite3
