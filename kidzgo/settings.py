@@ -227,7 +227,7 @@ SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_QUERY_EMAIL = True
 
 # Site settings
-SITE_ID = 1
+SITE_ID = 3
 
 # URLs
 LOGIN_URL = '/accounts/login/'
@@ -258,7 +258,7 @@ REST_AUTH = {
 }
 
 # Email settings for development
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
