@@ -54,13 +54,16 @@ INSTALLED_APPS = [
 
     # Local apps
     'users',
+    'children',
     # Remove these for now
-    # 'children',
     # 'services',
     # 'products',
     # 'reviews',
     # 'bookings',
 ]
+
+# Custom user model
+AUTH_USER_MODEL = 'users.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

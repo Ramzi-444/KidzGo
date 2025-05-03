@@ -34,6 +34,7 @@ urlpatterns = [
     path('accounts/profile/', profile_view, name='account_profile'),
     path('accounts/google/login/', RedirectView.as_view(url='/accounts/google/login/'), name='google_login'),
     
-    # New API endpoints for profiles
+    # New API endpoints for profiles and children
     path('api/profile/', include('users.urls')),  # Changed from accounts.urls to users.urls
+    path('api/', include('children.urls')),
 ]
