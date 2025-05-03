@@ -171,26 +171,42 @@ REST_FRAMEWORK = {
 # CORS settings
 CORS_ALLOW_ALL_ORIGINS = True
 
-# Authentication settings
+# Authentication and URL settings
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/accounts/profile/'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/'
 
-# django-allauth configuration
+# Authentication Backend
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
-# allauth settings
+# Site settings
+SITE_ID = 3
+
+# django-allauth configuration (using new recommended settings)
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'first_name*', 'last_name*', 'password1*', 'password2*']
-ACCOUNT_EMAIL_VERIFICATION = 'none'
+ACCOUNT_EMAIL_VERIFICATION = 'none'  # Change to 'mandatory' for production
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_USER_MODEL_USERNAME_FIELD = 'username'
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http'
+ACCOUNT_ADAPTER = 'users.adapters.CustomAccountAdapter'
 
+ACCOUNT_FORMS = {
+    'signup': 'users.forms.CustomSignupForm'
+}
 
-# Social account settings
+# Social Account Settings
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_LOGIN_ON_GET = True
+SOCIALACCOUNT_STORE_TOKENS = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
+SOCIALACCOUNT_QUERY_EMAIL = True
+SOCIALACCOUNT_ADAPTER = 'users.adapters.CustomSocialAccountAdapter'
+
+# Social account provider settings
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {
@@ -210,39 +226,6 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 
-# Update these settings
-ACCOUNT_LOGIN_METHODS = {'email'}
-ACCOUNT_SIGNUP_FIELDS = ['email*', 'first_name*', 'last_name*', 'password1*', 'password2*']
-
-# Keep these settings
-ACCOUNT_UNIQUE_EMAIL = True
-ACCOUNT_EMAIL_VERIFICATION = 'none'
-ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http'
-
-# Social Account Settings
-SOCIALACCOUNT_AUTO_SIGNUP = True
-SOCIALACCOUNT_LOGIN_ON_GET = True
-SOCIALACCOUNT_STORE_TOKENS = True
-SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
-SOCIALACCOUNT_QUERY_EMAIL = True
-
-# Site settings
-SITE_ID = 3
-
-# URLs
-LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/accounts/profile/'
-ACCOUNT_LOGOUT_REDIRECT_URL = '/'
-
-# Custom Adapter
-SOCIALACCOUNT_ADAPTER = 'users.adapters.CustomSocialAccountAdapter'
-
-# Authentication Backend
-AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',
-    'allauth.account.auth_backends.AuthenticationBackend',
-]
-
 # dj-rest-auth settings
 REST_AUTH = {
     'USE_JWT': False,
@@ -254,8 +237,17 @@ REST_AUTH = {
         'username': {
             'required': False
         }
-    }
+    },
+    # Add these settings for dj-rest-auth to prevent the deprecation warnings
+    'OLD_PASSWORD_FIELD_ENABLED': True,
+    'LOGOUT_ON_PASSWORD_CHANGE': False,
+    'REGISTER_SERIALIZER': 'dj_rest_auth.registration.serializers.RegisterSerializer'
 }
+
+# Additional settings to silence dj-rest-auth warnings
+ACCOUNT_EMAIL_REQUIRED = True  # Keep this for dj-rest-auth compatibility
+ACCOUNT_USERNAME_REQUIRED = False  # Keep this for dj-rest-auth compatibility
+ACCOUNT_AUTHENTICATION_METHOD = 'email'  # Keep this for dj-rest-auth compatibility
 
 # Email settings for development
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
@@ -265,27 +257,3 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@example.com')
-
-# Authentication settings
-LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/accounts/profile/'
-ACCOUNT_LOGOUT_REDIRECT_URL = '/'
-
-SOCIALACCOUNT_AUTO_SIGNUP = True
-SOCIALACCOUNT_LOGIN_ON_GET = True
-ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_USERNAME_REQUIRED = False
-ACCOUNT_AUTHENTICATION_METHOD = 'email'
-
-# Updated authentication settings
-ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_USERNAME_REQUIRED = False
-ACCOUNT_AUTHENTICATION_METHOD = 'email'
-ACCOUNT_EMAIL_VERIFICATION = 'none'  # Change to 'mandatory' for production
-
-# Add or update these settings
-ACCOUNT_ADAPTER = 'users.adapters.CustomAccountAdapter'
-
-ACCOUNT_FORMS = {
-    'signup': 'users.forms.CustomSignupForm'
-}
