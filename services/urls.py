@@ -5,8 +5,8 @@ from . import views
 app_name = 'services'
 
 router = DefaultRouter()
-router.register(r'services', views.ServiceViewSet, basename='service')
+router.register(r'', views.ServiceViewSet, basename='service')
 
 urlpatterns = [
-    path('api/', include(router.urls)),
+    path('', include(router.urls)),
 ] 

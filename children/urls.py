@@ -5,8 +5,8 @@ from . import views
 app_name = 'children'
 
 router = DefaultRouter()
-router.register(r'children', views.ChildViewSet, basename='child')
+router.register(r'', views.ChildViewSet, basename='child')
 
 urlpatterns = [
-    path('api/', include(router.urls)),
+    path('', include(router.urls)),
 ] 

@@ -36,11 +36,11 @@ urlpatterns = [
     path('accounts/profile/', profile_view, name='account_profile'),
     path('accounts/google/login/', RedirectView.as_view(url='/accounts/google/login/'), name='google_login'),
     
-    # New API endpoints for profiles, children, and providers
-    path('api/profile/', include('users.urls')),  # Changed from accounts.urls to users.urls
-    path('api/', include('children.urls')),
-    path('api/service/', include('providers.urls')),
-    path('api/', include('services.urls')),  # Services API endpoints
+    # API endpoints with clean URLs
+    path('api/profile/', include('users.urls')),
+    path('api/children/', include('children.urls')),
+    path('api/providers/', include('providers.urls')),
+    path('api/services/', include('services.urls')),
 ]
 
 # Serve media files in development

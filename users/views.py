@@ -2,10 +2,11 @@ from django.shortcuts import render
 from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required
 from rest_framework import viewsets, permissions, status
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from .models import User, Parent
 from .serializers import UserSerializer, ParentSerializer
+from rest_framework.permissions import AllowAny
 
 # Create your views here.
 
@@ -60,3 +61,12 @@ class ParentViewSet(viewsets.ModelViewSet):
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def google_login(request):
+    access_token = request.data.get('access_token')
+    # Validate the token with Google
+    # Create or update the user
+    # Return a Django token
+    return Response({'token': token})

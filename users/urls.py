@@ -10,5 +10,5 @@ router.register(r'parents', views.ParentViewSet, basename='parent')
 
 urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
-    path('api/', include(router.urls)),
+    path('', include(router.urls)),
 ]
