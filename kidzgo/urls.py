@@ -40,6 +40,7 @@ urlpatterns = [
     path('api/profile/', include('users.urls')),  # Changed from accounts.urls to users.urls
     path('api/', include('children.urls')),
     path('api/service/', include('providers.urls')),
+    path('api/', include('services.urls')),  # Services API endpoints
 ]
 
 # Serve media files in development

@@ -56,8 +56,8 @@ INSTALLED_APPS = [
     'users',
     'children',
     'providers',
+    'services',
     # Remove these for now
-    # 'services',
     # 'products',
     # 'reviews',
     # 'bookings',
