@@ -17,6 +17,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
+from django.conf import settings
+from django.conf.urls.static import static
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -34,7 +36,12 @@ urlpatterns = [
     path('accounts/profile/', profile_view, name='account_profile'),
     path('accounts/google/login/', RedirectView.as_view(url='/accounts/google/login/'), name='google_login'),
     
-    # New API endpoints for profiles and children
+    # New API endpoints for profiles, children, and providers
     path('api/profile/', include('users.urls')),  # Changed from accounts.urls to users.urls
     path('api/', include('children.urls')),
+    path('api/service/', include('providers.urls')),
 ]
+
+# Serve media files in development
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
