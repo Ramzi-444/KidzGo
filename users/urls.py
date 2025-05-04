@@ -10,5 +10,6 @@ router.register(r'parents', views.ParentViewSet, basename='parent')
 
 urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
+    path('google/login/token/', views.GoogleLogin.as_view(), name='google_login_by_token'),
     path('', include(router.urls)),
 ]

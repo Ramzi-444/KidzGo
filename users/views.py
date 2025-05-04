@@ -7,6 +7,8 @@ from rest_framework.response import Response
 from .models import User, Parent
 from .serializers import UserSerializer, ParentSerializer
 from rest_framework.permissions import AllowAny
+from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
+from dj_rest_auth.registration.views import SocialLoginView
 
 # Create your views here.
 
@@ -62,11 +64,5 @@ class ParentViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-@api_view(['POST'])
-@permission_classes([AllowAny])
-def google_login(request):
-    access_token = request.data.get('access_token')
-    # Validate the token with Google
-    # Create or update the user
-    # Return a Django token
-    return Response({'token': token})
+class GoogleLogin(SocialLoginView):
+    adapter_class = GoogleOAuth2Adapter
