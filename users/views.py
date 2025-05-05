@@ -9,6 +9,7 @@ from .serializers import UserSerializer, ParentSerializer
 from rest_framework.permissions import AllowAny
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
 from dj_rest_auth.registration.views import SocialLoginView
+from providers.models import ServiceProvider
 
 # Create your views here.
 
@@ -33,6 +34,35 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def me(self, request):
         serializer = self.get_serializer(request.user)
+        return Response(serializer.data)
+        
+    @action(detail=False, methods=['post'])
+    def update_role(self, request):
+        """
+        Update user role and create corresponding profile
+        """
+        user = request.user
+        role = request.data.get('role')
+        
+        # Only allow parent or provider roles
+        valid_roles = ['parent', 'provider']
+        if not role or role not in valid_roles:
+            return Response({"error": f"Invalid role. Must be one of: {', '.join(valid_roles)}"}, 
+                           status=status.HTTP_400_BAD_REQUEST)
+        
+        # Only update if role is different
+        if user.role != role:
+            # Update user role
+            user.role = role
+            user.save()
+            
+            # Create profile if it doesn't exist
+            if role == 'parent':
+                Parent.objects.get_or_create(user=user)
+            elif role == 'provider':
+                ServiceProvider.objects.get_or_create(user=user)
+            
+        serializer = self.get_serializer(user)
         return Response(serializer.data)
 
 class ParentViewSet(viewsets.ModelViewSet):

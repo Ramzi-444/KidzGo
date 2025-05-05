@@ -20,6 +20,10 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
         if not user.last_name:
             user.last_name = social_data.get('family_name', '')
             
+        # Set role from request if provided, otherwise default to parent
+        if request and hasattr(request, 'GET') and 'role' in request.GET:
+            user.role = request.GET.get('role')
+            
         return user
 
     def get_app(self, request, provider, client_id=None, **kwargs):
@@ -45,6 +49,10 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         # Set username from email
         if not user.username:
             user.username = user.email.split('@')[0]
+            
+        # Set role from form data if available
+        if 'role' in form.cleaned_data:
+            user.role = form.cleaned_data['role']
             
         if commit:
             user.save()

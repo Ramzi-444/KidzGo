@@ -17,6 +17,8 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
+        # Set superusers as admin by default
+        extra_fields.setdefault('role', 'parent')
         return self.create_user(email, password, **extra_fields)
 
 class User(AbstractUser):
@@ -24,7 +26,6 @@ class User(AbstractUser):
     ROLE_CHOICES = [
         ('parent', 'Parent'),
         ('provider', 'Provider'),
-        ('admin', 'Admin'),
     ]
     
     email = models.EmailField(unique=True)
