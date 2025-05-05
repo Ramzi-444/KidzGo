@@ -16,7 +16,7 @@ class ServiceCategory(models.Model):
 
 def provider_document_upload_path(instance, filename):
     """Generate file path for provider documents"""
-    return f'providers/{instance.user.id}/documents/{filename}'
+    return f'providers/{instance.provider.user.id}/documents/{filename}'
 
 class ServiceProvider(models.Model):
     """Service Provider model for professionals offering services"""
