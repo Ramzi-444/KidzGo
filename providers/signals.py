@@ -10,4 +10,5 @@ def create_provider_profile(sender, instance, created, **kwargs):
     """
     # Check if this is a new user with provider role, or an existing user whose role was changed to provider
     if (created and instance.role == 'provider') or (not created and instance.role == 'provider' and not hasattr(instance, 'provider_profile')):
-        ServiceProvider.objects.create(user=instance) 
+        # Use get_or_create instead of create to prevent duplicates
+        ServiceProvider.objects.get_or_create(user=instance) 

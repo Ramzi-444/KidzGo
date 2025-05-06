@@ -8,8 +8,10 @@ from .models import User, Parent
 from .serializers import UserSerializer, ParentSerializer
 from rest_framework.permissions import AllowAny
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
-from dj_rest_auth.registration.views import SocialLoginView
+from dj_rest_auth.registration.views import SocialLoginView, RegisterView
 from providers.models import ServiceProvider
+from dj_rest_auth.registration.serializers import RegisterSerializer
+from rest_framework import serializers
 
 # Create your views here.
 
@@ -96,3 +98,40 @@ class ParentViewSet(viewsets.ModelViewSet):
 
 class GoogleLogin(SocialLoginView):
     adapter_class = GoogleOAuth2Adapter
+
+# Custom registration serializer with role field
+class CustomRegisterSerializer(RegisterSerializer):
+    role = serializers.ChoiceField(choices=['parent', 'provider'], required=True)
+    
+    def get_cleaned_data(self):
+        data = super().get_cleaned_data()
+        data['role'] = self.validated_data.get('role', 'parent')
+        return data
+    
+    def save(self, request):
+        user = super().save(request)
+        user.role = self.cleaned_data.get('role')
+        user.save()
+        return user
+
+# Custom registration view
+class CustomRegisterView(RegisterView):
+    serializer_class = CustomRegisterSerializer
+
+# Custom Google login with role
+class GoogleLoginWithRole(GoogleLogin):
+    def post(self, request, *args, **kwargs):
+        # First perform the standard social login
+        response = super().post(request, *args, **kwargs)
+        
+        # If login was successful and a role was provided, update the user's role
+        if response.status_code == 200 and 'role' in request.data:
+            role = request.data.get('role')
+            if role in ['parent', 'provider']:
+                user = self.user
+                # Only update if role is different
+                if user.role != role:
+                    user.role = role
+                    user.save()
+        
+        return response
