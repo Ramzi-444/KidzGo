@@ -23,6 +23,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from users.views import profile_view, home_view
+from users.auth_views import PublicRegisterView
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
@@ -42,7 +43,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
     path('dj-rest-auth/', include('dj_rest_auth.urls')),
-    path('dj-rest-auth/registration/', include('dj_rest_auth.registration.urls')),
+    path('dj-rest-auth/registration/', PublicRegisterView.as_view(), name='rest_register'),
     path('dj-rest-auth/password/reset/confirm/<str:uidb64>/<str:token>/', 
          include('dj_rest_auth.urls')),
     path('accounts/', include('allauth.urls')),
