@@ -5,13 +5,11 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from .models import User, Parent
-from .serializers import UserSerializer, ParentSerializer
+from .serializers import UserSerializer, ParentSerializer, CustomRegisterSerializer
 from rest_framework.permissions import AllowAny
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
 from dj_rest_auth.registration.views import SocialLoginView, RegisterView
 from providers.models import ServiceProvider
-from dj_rest_auth.registration.serializers import RegisterSerializer
-from rest_framework import serializers
 
 # Create your views here.
 
@@ -99,22 +97,7 @@ class ParentViewSet(viewsets.ModelViewSet):
 class GoogleLogin(SocialLoginView):
     adapter_class = GoogleOAuth2Adapter
 
-# Custom registration serializer with role field
-class CustomRegisterSerializer(RegisterSerializer):
-    role = serializers.ChoiceField(choices=['parent', 'provider'], required=True)
-    
-    def get_cleaned_data(self):
-        data = super().get_cleaned_data()
-        data['role'] = self.validated_data.get('role', 'parent')
-        return data
-    
-    def save(self, request):
-        user = super().save(request)
-        user.role = self.cleaned_data.get('role')
-        user.save()
-        return user
-
-# Custom registration view
+# Custom registration view using our custom serializer
 class CustomRegisterView(RegisterView):
     serializer_class = CustomRegisterSerializer
 

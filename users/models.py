@@ -9,7 +9,11 @@ class UserManager(BaseUserManager):
         if not email:
             raise ValueError('The Email field must be set')
         email = self.normalize_email(email)
-        user = self.model(email=email, **extra_fields)
+        
+        # Generate a unique username from email
+        username = extra_fields.pop('username', f"user_{email}")
+        
+        user = self.model(email=email, username=username, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
@@ -30,6 +34,15 @@ class User(AbstractUser):
     
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='parent')
+    
+    # Make username nullable but still unique for Django compatibility
+    username = models.CharField(
+        max_length=150,
+        unique=True,
+        blank=True,
+        null=True,
+        help_text="Not used for authentication. For compatibility only."
+    )
     
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []

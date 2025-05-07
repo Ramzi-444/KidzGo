@@ -46,9 +46,8 @@ class CustomAccountAdapter(DefaultAccountAdapter):
     def save_user(self, request, user, form, commit=True):
         user = super().save_user(request, user, form, commit=False)
         
-        # Set username from email
-        if not user.username:
-            user.username = user.email.split('@')[0]
+        # Username is no longer needed but set to None or a unique value
+        user.username = f"user_{user.email}"
             
         # Set role from form data if available
         if 'role' in form.cleaned_data:
@@ -57,3 +56,8 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         if commit:
             user.save()
         return user
+
+    def populate_username(self, request, user):
+        # Set a unique username based on email to satisfy Django's model requirements
+        # but we won't use it for authentication
+        return f"user_{user.email}"
