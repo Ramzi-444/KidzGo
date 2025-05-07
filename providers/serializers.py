@@ -31,6 +31,6 @@ class ServiceProviderSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'user', 'categories', 'category_ids', 'education', 'certificates', 
             'experience', 'business_name', 'business_address', 'business_phone',
-            'bio', 'is_verified', 'documents', 'created_at', 'updated_at'
+            'city', 'bio', 'is_verified', 'documents', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'user', 'is_verified', 'created_at', 'updated_at'] 

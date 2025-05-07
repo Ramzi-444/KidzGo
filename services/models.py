@@ -1,13 +1,6 @@
 from django.db import models
 from providers.models import ServiceProvider, ServiceCategory
 
-class Level(models.Model):
-    """Level for services"""
-    name = models.CharField(max_length=100)
-    
-    def __str__(self):
-        return self.name
-
 class GroupSize(models.Model):
     """Group size for services"""
     name = models.CharField(max_length=100)
@@ -25,7 +18,6 @@ class Service(models.Model):
     week_days = models.CharField(max_length=100, null=True, blank=True)
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
-    level = models.ForeignKey(Level, on_delete=models.SET_NULL, null=True, blank=True)
     category = models.ForeignKey(ServiceCategory, on_delete=models.CASCADE, related_name='services')
     provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name='services')
     

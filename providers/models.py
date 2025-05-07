@@ -32,6 +32,7 @@ class ServiceProvider(models.Model):
     business_name = models.CharField(max_length=255, blank=True, null=True)
     business_address = models.TextField(blank=True, null=True)
     business_phone = models.CharField(max_length=20, blank=True, null=True)
+    city = models.CharField(max_length=100, blank=True, null=True)
     
     # Additional Information
     bio = models.TextField(blank=True, null=True, help_text="Short bio or description of services")
