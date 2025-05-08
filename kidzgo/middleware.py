@@ -1,18 +1,37 @@
 from django.utils.deprecation import MiddlewareMixin
 import re
+import json
+from django.http import JsonResponse
+from rest_framework import status
 
 class CSRFExemptMiddleware(MiddlewareMixin):
     """
     Middleware to exempt certain URLs from CSRF protection.
-    This is useful for API endpoints that are accessed by third-party clients.
+    This is useful for:
+    1. API endpoints that use token authentication (not session-based auth)
+    2. Third-party clients like mobile apps or Postman that can't easily include CSRF tokens
+    3. OAuth endpoints used for social authentication
     """
     def process_request(self, request):
         # List of URL patterns to exempt from CSRF
         csrf_exempt_urls = [
-            r'^/dj-rest-auth/registration/$',
-            r'^/api/profile/register/$',
-            r'^/dj-rest-auth/login/$',
-            r'^/dj-rest-auth/logout/$',
+            # Auth endpoints
+            r'^/dj-rest-auth/registration/',
+            r'^/api/profile/register/',
+            r'^/dj-rest-auth/login/',
+            r'^/dj-rest-auth/logout/',
+            r'^/dj-rest-auth/password/',
+            
+            # Social auth endpoints
+            r'^/dj-rest-auth/google/',
+            r'^/accounts/social/',
+            
+            # All API endpoints (since they use token auth, not session auth)
+            r'^/api/',
+            
+            # Swagger documentation
+            r'^/swagger/',
+            r'^/redoc/',
         ]
         
         # Check if the request path matches any of the exempt URLs
@@ -23,3 +42,82 @@ class CSRFExemptMiddleware(MiddlewareMixin):
                 break
         
         return None 
+
+class ResponseFormattingMiddleware(MiddlewareMixin):
+    """
+    Middleware to format API responses, particularly error messages,
+    to provide more user-friendly messages.
+    """
+    
+    def process_response(self, request, response):
+        # Only process API requests
+        if not request.path.startswith('/api/') and not request.path.startswith('/dj-rest-auth/'):
+            return response
+            
+        # Only process JSON responses with error status codes
+        if response.status_code >= 400 and hasattr(response, 'content'):
+            try:
+                # Try to parse JSON content
+                content = json.loads(response.content.decode('utf-8'))
+                
+                # Format password errors
+                if 'password' in content or 'password1' in content or 'password2' in content:
+                    error_message = self._format_password_errors(content)
+                    if error_message:
+                        return JsonResponse(
+                            {"error": error_message},
+                            status=response.status_code
+                        )
+                
+                # Format non_field_errors
+                if 'non_field_errors' in content:
+                    return JsonResponse(
+                        {"error": content['non_field_errors'][0]},
+                        status=response.status_code
+                    )
+                    
+                # Handle serializer validation errors
+                if isinstance(content, dict) and any(isinstance(content.get(key), list) for key in content):
+                    formatted_errors = {}
+                    for field, errors in content.items():
+                        if isinstance(errors, list) and errors:
+                            formatted_errors[field] = errors[0]
+                    
+                    if formatted_errors:
+                        return JsonResponse(
+                            {"errors": formatted_errors, "message": "Validation failed"},
+                            status=response.status_code
+                        )
+                        
+            except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+                # Not JSON or other error, leave as is
+                pass
+                
+        return response
+    
+    def _format_password_errors(self, content):
+        """Format password-related errors into user-friendly messages"""
+        if 'password1' in content and isinstance(content['password1'], list):
+            error = content['password1'][0]
+            if "too short" in error:
+                return "Password must be at least 8 characters long."
+            if "too common" in error:
+                return "Please choose a stronger password. This password is too common."
+            if "numeric" in error:
+                return "Password cannot be entirely numeric."
+            if "similar" in error:
+                return "Password cannot be too similar to your personal information."
+            return f"Password error: {error}"
+            
+        if 'password2' in content and isinstance(content['password2'], list):
+            error = content['password2'][0]
+            if "must match" in error:
+                return "The two password fields didn't match."
+            return f"Password confirmation error: {error}"
+            
+        if 'password' in content and isinstance(content['password'], list):
+            return f"Password error: {content['password'][0]}"
+            
+        return None
+
+# You can add more custom middleware classes here 

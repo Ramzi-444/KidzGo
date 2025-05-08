@@ -1,0 +1,62 @@
+from rest_framework.response import Response
+from rest_framework import status
+
+def format_validation_errors(serializer_errors):
+    """
+    Format serializer validation errors to provide cleaner, more user-friendly messages.
+    Converts DRF's error format to a simpler structure with single error messages per field.
+    
+    Args:
+        serializer_errors: The errors from serializer.errors
+        
+    Returns:
+        dict: Formatted error messages
+    """
+    errors = {}
+    for field, field_errors in serializer_errors.items():
+        if isinstance(field_errors, list) and field_errors:
+            errors[field] = field_errors[0]
+        else:
+            errors[field] = field_errors
+    return errors
+
+def error_response(message, errors=None, status_code=status.HTTP_400_BAD_REQUEST):
+    """
+    Create a consistent error response format
+    
+    Args:
+        message (str): Main error message
+        errors (dict, optional): Field-specific errors
+        status_code: HTTP status code
+        
+    Returns:
+        Response: DRF Response object
+    """
+    response_data = {"error": message}
+    if errors:
+        response_data["errors"] = errors
+    return Response(response_data, status=status_code)
+
+def success_response(data=None, message=None, status_code=status.HTTP_200_OK):
+    """
+    Create a consistent success response format
+    
+    Args:
+        data: The data to return
+        message (str, optional): Success message
+        status_code: HTTP status code
+        
+    Returns:
+        Response: DRF Response object
+    """
+    response_data = {}
+    if data is not None:
+        response_data["data"] = data
+    if message:
+        response_data["message"] = message
+    
+    # If response_data is empty, just return the data directly
+    if not response_data and data is not None:
+        return Response(data, status=status_code)
+    
+    return Response(response_data, status=status_code) 

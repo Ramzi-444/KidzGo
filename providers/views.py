@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from .models import ServiceCategory, ServiceProvider, ProviderDocument
 from .serializers import ServiceCategorySerializer, ServiceProviderSerializer, ProviderDocumentSerializer
 from users.models import User
+from kidzgo.utils import format_validation_errors, error_response, success_response
 
 # Create your views here.
 
@@ -47,9 +48,9 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
     def me(self, request):
         """Get or update the provider profile of the current user"""
         if request.user.role != 'provider':
-            return Response(
-                {"detail": "You must have a provider role to access this endpoint."},
-                status=status.HTTP_403_FORBIDDEN
+            return error_response(
+                "You must have a provider role to access this endpoint. Please update your role first.",
+                status_code=status.HTTP_403_FORBIDDEN
             )
         
         provider, created = ServiceProvider.objects.get_or_create(user=request.user)
@@ -62,8 +63,14 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(provider, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return success_response(
+                serializer.data, 
+                message="Provider profile updated successfully"
+            )
+        
+        # Format validation errors
+        errors = format_validation_errors(serializer.errors)
+        return error_response("Failed to update provider profile", errors=errors)
 
 class ProviderDocumentViewSet(viewsets.ModelViewSet):
     """ViewSet for provider documents"""

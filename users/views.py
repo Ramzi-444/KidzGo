@@ -10,9 +10,15 @@ from rest_framework.permissions import AllowAny
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
 from dj_rest_auth.registration.views import SocialLoginView, RegisterView
 from providers.models import ServiceProvider
+from kidzgo.utils import format_validation_errors, error_response, success_response
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+
+
 
 # Create your views here.
 
+# Note: Browser-rendered views use Django's session authentication and need CSRF protection
 @login_required
 def profile_view(request):
     return render(request, 'account/profile.html')
@@ -20,6 +26,8 @@ def profile_view(request):
 def home_view(request):
     return render(request, 'home.html')
 
+# Note: API views using TokenAuthentication do not need CSRF protection
+# Our middleware exempts these automatically based on URL pattern
 class UserViewSet(viewsets.ModelViewSet):
     """
     ViewSet for viewing and editing User instances.
@@ -47,8 +55,9 @@ class UserViewSet(viewsets.ModelViewSet):
         # Only allow parent or provider roles
         valid_roles = ['parent', 'provider']
         if not role or role not in valid_roles:
-            return Response({"error": f"Invalid role. Must be one of: {', '.join(valid_roles)}"}, 
-                           status=status.HTTP_400_BAD_REQUEST)
+            return error_response(
+                f"Please select a valid role. Available options are: {', '.join(valid_roles)}"
+            )
         
         # Only update if role is different
         if user.role != role:
@@ -63,7 +72,10 @@ class UserViewSet(viewsets.ModelViewSet):
                 ServiceProvider.objects.get_or_create(user=user)
             
         serializer = self.get_serializer(user)
-        return Response(serializer.data)
+        return success_response(
+            serializer.data,
+            message=f"Role successfully updated to {role}"
+        )
 
 class ParentViewSet(viewsets.ModelViewSet):
     """
@@ -91,9 +103,16 @@ class ParentViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(parent, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return success_response(
+                serializer.data,
+                message="Parent profile updated successfully"
+            )
+        
+        # Format validation errors
+        errors = format_validation_errors(serializer.errors)
+        return error_response("Failed to update parent profile", errors=errors)
 
+# Social auth views - exempted from CSRF by middleware
 class GoogleLogin(SocialLoginView):
     adapter_class = GoogleOAuth2Adapter
 
@@ -101,7 +120,8 @@ class GoogleLogin(SocialLoginView):
 class CustomRegisterView(RegisterView):
     serializer_class = CustomRegisterSerializer
 
-# Custom Google login with role
+# Custom Google login with role - CSRF exempt for token auth
+@method_decorator(csrf_exempt, name='dispatch')
 class GoogleLoginWithRole(GoogleLogin):
     def post(self, request, *args, **kwargs):
         # First perform the standard social login

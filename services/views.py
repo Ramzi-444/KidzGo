@@ -8,6 +8,7 @@ from .models import Service
 from .serializers import ServiceSerializer
 from .filters import ServiceFilter
 from providers.models import ServiceProvider
+from kidzgo.utils import format_validation_errors, error_response, success_response
 
 class IsServiceProviderOrReadOnly(permissions.BasePermission):
     """
@@ -78,6 +79,11 @@ class ServiceViewSet(viewsets.ModelViewSet):
     
     def perform_create(self, serializer):
         """Set the provider automatically based on the authenticated user"""
+        if self.request.user.role != 'provider':
+            raise permissions.PermissionDenied(
+                "You must have a provider role to create services. Please update your profile role first."
+            )
+        
         if not hasattr(self.request.user, 'provider_profile'):
             # Create provider profile if it doesn't exist
             provider, _ = ServiceProvider.objects.get_or_create(user=self.request.user)
@@ -85,3 +91,39 @@ class ServiceViewSet(viewsets.ModelViewSet):
             provider = self.request.user.provider_profile
             
         serializer.save(provider=provider)
+    
+    def create(self, request, *args, **kwargs):
+        """Override create to provide better error responses"""
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            try:
+                self.perform_create(serializer)
+                return success_response(
+                    serializer.data, 
+                    message="Service created successfully",
+                    status_code=status.HTTP_201_CREATED
+                )
+            except permissions.PermissionDenied as e:
+                return error_response(str(e), status_code=status.HTTP_403_FORBIDDEN)
+        
+        errors = format_validation_errors(serializer.errors)
+        return error_response("Failed to create service", errors=errors)
+
+    def update(self, request, *args, **kwargs):
+        """Override update to provide better error responses"""
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        
+        if serializer.is_valid():
+            try:
+                self.perform_update(serializer)
+                return success_response(
+                    serializer.data,
+                    message="Service updated successfully"
+                )
+            except permissions.PermissionDenied as e:
+                return error_response(str(e), status_code=status.HTTP_403_FORBIDDEN)
+        
+        errors = format_validation_errors(serializer.errors)
+        return error_response("Failed to update service", errors=errors)

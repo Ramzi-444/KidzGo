@@ -79,6 +79,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'kidzgo.middleware.CSRFExemptMiddleware',
+    'kidzgo.middleware.ResponseFormattingMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -191,6 +192,12 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 10,
 }
 
+# CSRF settings
+CSRF_COOKIE_SECURE = not DEBUG  # Use secure cookie in production
+CSRF_COOKIE_HTTPONLY = False  # JavaScript can access the CSRF cookie for forms
+CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000"]  # Same origins as CORS below
+CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
+
 # CORS settings
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",  # Your Next.js app URL
@@ -220,6 +227,8 @@ CORS_ALLOW_HEADERS = [
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/accounts/profile/'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/'
+ACCOUNT_LOGOUT_ON_GET = False  # Require POST for logout
+ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = False  # Don't logout users immediately after a password change
 
 # Authentication Backend
 AUTHENTICATION_BACKENDS = [
@@ -289,7 +298,8 @@ REST_AUTH = {
     'OLD_PASSWORD_FIELD_ENABLED': True,
     'LOGOUT_ON_PASSWORD_CHANGE': False,
     'REGISTER_SERIALIZER': 'users.serializers.CustomRegisterSerializer',
-    'LOGIN_SERIALIZER': 'users.serializers.CustomLoginSerializer'
+    'LOGIN_SERIALIZER': 'users.serializers.CustomLoginSerializer',
+    'PASSWORD_RESET_SERIALIZER': 'users.serializers.CustomPasswordResetSerializer'
 }
 
 # Additional settings to silence dj-rest-auth warnings
