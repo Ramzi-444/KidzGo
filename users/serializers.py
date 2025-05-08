@@ -57,22 +57,23 @@ class CustomLoginSerializer(LoginSerializer):
     class Meta:
         ref_name = "CustomLoginSerializer"
 
-# Add custom password reset serializer
+# Fixed implementation of password reset
 class CustomPasswordResetSerializer(PasswordResetSerializer):
     """
-    Custom password reset serializer that uses a frontend URL instead of the Django backend URL
+    Custom password reset serializer for KidzGo application
     """
     password_reset_form_class = PasswordResetForm
     
     def get_email_options(self):
-        # Use the frontend URL for password reset
-        domain = "127.0.0.1:8000"  # Change this to your frontend domain in production
+        # Get domain from settings or use default for development
+        domain = getattr(settings, 'FRONTEND_DOMAIN', '127.0.0.1:8000')
+        
         return {
             'domain_override': domain,
-            'subject_template_name': 'registration/password_reset_subject.txt',
-            'email_template_name': 'registration/password_reset_email.txt',
-            'html_email_template_name': None,
+            'subject_template_name': 'account/email/password_reset_subject.txt',
+            'email_template_name': 'account/email/password_reset_email.html',
+            'html_email_template_name': 'account/email/password_reset_email.html',
             'extra_email_context': {
-                'frontend_url': f"http://{domain}/accounts/reset/confirm/"
+                'reset_url_prefix': 'password-reset'
             }
-        } 
+        }

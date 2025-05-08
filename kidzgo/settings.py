@@ -282,6 +282,9 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 
+# Frontend domain for password reset URLs
+FRONTEND_DOMAIN = config('FRONTEND_DOMAIN', default='127.0.0.1:8000')
+
 # dj-rest-auth settings
 REST_AUTH = {
     'USE_JWT': False,

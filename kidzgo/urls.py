@@ -45,24 +45,32 @@ urlpatterns = [
          auth_views.LogoutView.as_view(next_page='/'), 
          name='logout_direct'),
 
-    # Reset password confirmation link (you need to add this)
+    # Standard password reset URL pattern
     path(
-        "accounts/reset/<uidb64>/<token>/",
+        "password-reset/<uidb64>/<token>/",
         auth_views.PasswordResetConfirmView.as_view(
             template_name="account/password_reset_confirm.html",
             success_url="/accounts/login/?password_reset=success"
         ),
         name="password_reset_confirm",
     ),
-
-    # Alternative reset URL pattern to handle dj-rest-auth format
+    
+    # Additional pattern for REST API password reset (for Postman testing)
+    path(
+        "account/reset-password/confirm/<uidb64>/<token>/",
+        RedirectView.as_view(
+            pattern_name='password_reset_confirm',
+            query_string=True
+        ),
+    ),
+    
+    # Handle old links that might be in emails
     path(
         "accounts/reset/confirm/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(
-            template_name="account/password_reset_confirm.html",
-            success_url="/accounts/login/?password_reset=success"
+        RedirectView.as_view(
+            pattern_name='password_reset_confirm',
+            query_string=True
         ),
-        name="password_reset_confirm",
     ),
 
     # API endpoints with clean URLs
