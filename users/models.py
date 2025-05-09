@@ -55,7 +55,10 @@ class User(AbstractUser):
 class Parent(models.Model):
     """Parent model with basic information"""
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='parent_profile')
+    phone = models.CharField(max_length=20, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
+    age = models.PositiveIntegerField(blank=True, null=True)
+    gender = models.CharField(max_length=10, choices=[('male', 'Male'), ('female', 'Female')], blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
     def __str__(self):
