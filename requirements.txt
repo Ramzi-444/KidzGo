@@ -11,6 +11,7 @@ django-extensions==4.1
 django-filter==25.1
 djangorestframework==3.16.0
 drf-yasg==1.21.10
+gunicorn==21.2.0
 idna==3.10
 inflection==0.5.1
 packaging==25.0
