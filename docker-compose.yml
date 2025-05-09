@@ -6,11 +6,10 @@ services:
     container_name: kidzgo-web
     command: >
       sh -c "
-             # Wait for postgres to be ready
              while ! nc -z db 5432; do
                echo 'Waiting for PostgreSQL to start up...'
                sleep 2
-             done && 
+             done &&
              echo 'PostgreSQL started!' &&
              python manage.py migrate &&
              python manage.py collectstatic --noinput &&
@@ -22,19 +21,8 @@ services:
       - media_volume:/app/media
     ports:
       - "8000:8000"
-    environment:
-      - SECRET_KEY=django-insecure-change-this-in-production
-      - DEBUG=True
-      - ALLOWED_HOSTS=localhost,127.0.0.1
-      - DB_NAME=kidzgo
-      - DB_USER=postgres
-      - DB_PASSWORD=postgres
-      - DB_HOST=db
-      - DB_PORT=5432
-      - STATIC_URL=/static/
-      - STATIC_ROOT=/app/staticfiles
-      - MEDIA_URL=/media/
-      - MEDIA_ROOT=/app/media
+    env_file:
+      - .env
     depends_on:
       - db
     restart: always
@@ -83,4 +71,4 @@ networks:
 volumes:
   postgres_data:
   static_volume:
-  media_volume: 
+  media_volume:
