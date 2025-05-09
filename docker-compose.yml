@@ -4,7 +4,14 @@ services:
   web:
     build: .
     command: >
-      sh -c "python manage.py migrate &&
+      sh -c "
+             # Wait for postgres to be ready
+             while ! nc -z db 5432; do
+               echo 'Waiting for PostgreSQL to start up...'
+               sleep 2
+             done && 
+             echo 'PostgreSQL started!' &&
+             python manage.py migrate &&
              python manage.py collectstatic --noinput &&
              gunicorn kidzgo.wsgi:application --bind 0.0.0.0:8000"
     volumes:
@@ -31,6 +38,11 @@ services:
       - POSTGRES_DB=${DB_NAME}
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     restart: always
 
   nginx:
