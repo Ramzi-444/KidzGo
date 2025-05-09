@@ -3,6 +3,7 @@ version: '3.8'
 services:
   web:
     build: .
+    container_name: kidzgo-web
     command: >
       sh -c "
              # Wait for postgres to be ready
@@ -25,9 +26,12 @@ services:
     depends_on:
       - db
     restart: always
+    networks:
+      - kidzgo-network
 
   db:
     image: postgres:15
+    container_name: kidzgo-db
     volumes:
       - postgres_data:/var/lib/postgresql/data/
     env_file:
@@ -44,9 +48,12 @@ services:
       timeout: 5s
       retries: 5
     restart: always
+    networks:
+      - kidzgo-network
 
   nginx:
     image: nginx:latest
+    container_name: kidzgo-nginx
     ports:
       - "80:80"
     volumes:
@@ -56,6 +63,12 @@ services:
     depends_on:
       - web
     restart: always
+    networks:
+      - kidzgo-network
+
+networks:
+  kidzgo-network:
+    driver: bridge
 
 volumes:
   postgres_data:
