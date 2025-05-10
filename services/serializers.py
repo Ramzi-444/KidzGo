@@ -32,4 +32,4 @@ class ServiceSerializer(serializers.ModelSerializer):
             'city', 'avg_rating', 'image', 'image_url',
             'is_active', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at', 'avg_rating', 'image_url'] 
+        read_only_fields = ['id', 'created_at', 'updated_at', 'avg_rating', 'image_url', 'provider'] 

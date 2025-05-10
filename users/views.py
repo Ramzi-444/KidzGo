@@ -138,3 +138,14 @@ class GoogleLoginWithRole(GoogleLogin):
                     user.save()
         
         return response
+
+def perform_create(self, serializer):
+    if self.request.user.role != 'provider':
+        raise permissions.PermissionDenied(
+            "You must have a provider role to create services. Please update your profile role first."
+        )
+    if not hasattr(self.request.user, 'provider_profile'):
+        provider, _ = ServiceProvider.objects.get_or_create(user=self.request.user)
+    else:
+        provider = self.request.user.provider_profile
+    serializer.save(provider=provider)
