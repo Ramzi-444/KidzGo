@@ -34,6 +34,15 @@ class CustomRegisterSerializer(RegisterSerializer):
     class Meta:
         ref_name = "CustomRegisterSerializer"
     
+    def validate_email(self, email):
+        email = super().validate_email(email)
+        if User.objects.filter(email=email).exists():
+            raise serializers.ValidationError(
+                {"email": ["A user with this email already exists."]},
+                code='invalid'
+            )
+        return email
+    
     def get_cleaned_data(self):
         return {
             'password1': self.validated_data.get('password1', ''),

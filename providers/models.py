@@ -4,7 +4,7 @@ from users.models import User
 
 class ServiceCategory(models.Model):
     """Categories for service providers (e.g., sports, education)"""
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     

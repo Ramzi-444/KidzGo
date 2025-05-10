@@ -20,6 +20,7 @@ class Service(models.Model):
     end_time = models.TimeField(null=True, blank=True)
     category = models.ForeignKey(ServiceCategory, on_delete=models.CASCADE, related_name='services')
     provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name='services')
+    image = models.ImageField(upload_to='services/', null=True, blank=True)
     
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

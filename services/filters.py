@@ -39,10 +39,21 @@ class ServiceFilter(filters.FilterSet):
     keyword = filters.CharFilter(method='filter_keyword')
     
     def filter_age(self, queryset, name, value):
-        """Filter services where the given age is within target_age_min and target_age_max"""
+        """
+        Filter services where the given age is within target_age_min and target_age_max
+        - If target_age_min is null, then consider any service with target_age_max >= value
+        - If target_age_max is null, then consider any service with target_age_min <= value
+        - If both are null, include all services
+        """
+        if value is None:
+            return queryset
+        
+        # Handle different combinations of null min/max age values
         return queryset.filter(
-            Q(target_age_min__lte=value) & 
-            Q(target_age_max__gte=value)
+            Q(target_age_min__isnull=True, target_age_max__isnull=True) |  # Both null - include all
+            Q(target_age_min__isnull=True, target_age_max__gte=value) |    # Only min is null
+            Q(target_age_max__isnull=True, target_age_min__lte=value) |    # Only max is null
+            Q(target_age_min__lte=value, target_age_max__gte=value)        # Both not null
         )
     
     def filter_provider_name(self, queryset, name, value):
