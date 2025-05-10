@@ -196,7 +196,7 @@ REST_FRAMEWORK = {
 # CSRF settings
 CSRF_COOKIE_SECURE = not DEBUG  # Use secure cookie in production
 CSRF_COOKIE_HTTPONLY = False  # JavaScript can access the CSRF cookie for forms
-CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000", "http://kidzgo.duckdns.org"]  # Same origins as CORS below
+CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000", "https://kidzgo.duckdns.org"]  # Same origins as CORS below
 CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
 
 # CORS settings
