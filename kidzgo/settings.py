@@ -196,12 +196,13 @@ REST_FRAMEWORK = {
 # CSRF settings
 CSRF_COOKIE_SECURE = not DEBUG  # Use secure cookie in production
 CSRF_COOKIE_HTTPONLY = False  # JavaScript can access the CSRF cookie for forms
-CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000"]  # Same origins as CORS below
+CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000", "http://kidzgo.duckdns.org"]  # Same origins as CORS below
 CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
 
 # CORS settings
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",  # Your Next.js app URL
+    "http://kidzgo.duckdns.org",
 ]
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = [
@@ -335,3 +336,5 @@ urlpatterns = [
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
     path('redoc/', schema_view.with_ui('redoc', cache_timeout=0), name='schema-redoc'),
 ]
+
+SITE_URL = "http://kidzgo.duckdns.org"
