@@ -82,7 +82,6 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'kidzgo.middleware.CSRFExemptMiddleware',
-    'kidzgo.middleware.TokenAuthMiddleware',  # Process token auth headers
     'kidzgo.middleware.ResponseFormattingMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',

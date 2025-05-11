@@ -9,86 +9,6 @@ from drf_yasg import openapi
 from django.contrib.auth import views as auth_views
 from users.views import profile_view, home_view
 from users.auth_views import PublicRegisterView
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework.response import Response
-
-# Debug endpoint to check token authentication
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def debug_token(request):
-    print(f"[DEBUG-TOKEN] Endpoint accessed by user: {request.user}")
-    print(f"[DEBUG-TOKEN] User authenticated: {request.user.is_authenticated}")
-    print(f"[DEBUG-TOKEN] User details: ID={request.user.id}, Email={request.user.email}, Role={getattr(request.user, 'role', 'Unknown')}")
-    
-    # Check auth on request
-    auth = request.auth
-    print(f"[DEBUG-TOKEN] Auth object: {auth}")
-    
-    # Check headers
-    auth_header = request.META.get('HTTP_AUTHORIZATION', 'No auth header')
-    print(f"[DEBUG-TOKEN] Authorization header: {auth_header}")
-    
-    return Response({
-        'success': True,
-        'message': 'Token authentication successful',
-        'user': {
-            'id': request.user.id,
-            'email': request.user.email,
-            'role': getattr(request.user, 'role', None),
-            'is_authenticated': request.user.is_authenticated
-        }
-    })
-
-# Debug endpoint with no auth required to check headers
-@api_view(['GET'])
-@permission_classes([AllowAny])
-def debug_headers(request):
-    """Debug endpoint to check all request headers and auth details"""
-    # Get all headers
-    headers = {}
-    meta_auth = {}
-    
-    # Get all META fields
-    for key, value in request.META.items():
-        if key.startswith('HTTP_'):
-            headers[key] = str(value)
-        # Add any potential auth-related keys
-        if 'AUTH' in key.upper() or 'TOKEN' in key.upper():
-            meta_auth[key] = str(value)
-    
-    # Check auth header specifically - try different possible keys
-    auth_header = request.META.get('HTTP_AUTHORIZATION', 'Not found')
-    raw_auth = request.META.get('Authorization', 'Not found')
-    wsgi_auth = request.META.get('HTTP_AUTHORIZATION', 'Not found')
-    
-    # Check if request has user attached
-    user_info = 'No user on request'
-    if hasattr(request, 'user') and request.user.is_authenticated:
-        user_info = {
-            'id': request.user.id,
-            'email': request.user.email, 
-            'is_authenticated': request.user.is_authenticated,
-            'role': getattr(request.user, 'role', 'Unknown')
-        }
-    
-    print(f"[DEBUG-HEADERS] All Headers: {headers}")
-    print(f"[DEBUG-HEADERS] AUTH META: {meta_auth}")
-    print(f"[DEBUG-HEADERS] HTTP_AUTHORIZATION: {auth_header}")
-    print(f"[DEBUG-HEADERS] Raw Authorization: {raw_auth}")
-    print(f"[DEBUG-HEADERS] WSGI Authorization: {wsgi_auth}")
-    print(f"[DEBUG-HEADERS] User info: {user_info}")
-    
-    return Response({
-        'headers': headers,
-        'meta_auth': meta_auth,
-        'auth_header': auth_header,
-        'raw_auth': raw_auth,
-        'wsgi_auth': wsgi_auth,
-        'user': user_info,
-        'method': request.method,
-        'path': request.path
-    })
 
 # API documentation setup
 schema_view = get_schema_view(
@@ -105,10 +25,6 @@ urlpatterns = [
     path('', home_view, name='home'),
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
-
-    # Debug endpoints for token auth
-    path('api/debug-token/', debug_token, name='debug_token'),
-    path('api/debug-headers/', debug_headers, name='debug_headers'),
 
     # dj-rest-auth default auth + registration
     path('dj-rest-auth/', include('dj_rest_auth.urls')),

@@ -88,33 +88,10 @@ class ServiceViewSet(viewsets.ModelViewSet):
     search_fields = ['title', 'description']
     ordering_fields = ['price', 'avg_rating']
 
-    def dispatch(self, request, *args, **kwargs):
-        # Debug: Print auth header in raw form
-        print(f"[DEBUG-VIEW] Dispatching {request.method} {request.path}")
-        
-        auth_header = request.META.get('HTTP_AUTHORIZATION', '')
-        print(f"[DEBUG-VIEW] Raw Authorization header: {auth_header}")
-        
-        # Print user auth status
-        user = getattr(request, 'user', None)
-        if user:
-            print(f"[DEBUG-VIEW] User authenticated: {user.is_authenticated}")
-            if user.is_authenticated:
-                print(f"[DEBUG-VIEW] User ID: {user.id}, Email: {user.email}")
-                print(f"[DEBUG-VIEW] User role: {getattr(user, 'role', 'Unknown')}")
-        else:
-            print("[DEBUG-VIEW] No user on request")
-            
-        return super().dispatch(request, *args, **kwargs)
-
     def get_queryset(self):
-        print(f"[DEBUG-VIEW] get_queryset called by {self.request.method} {self.request.path}")
-        print(f"[DEBUG-VIEW] User authenticated: {self.request.user.is_authenticated}")
-        
         queryset = Service.objects.all()
 
         if not self.request.user.is_staff:
-            print(f"[DEBUG-VIEW] User is not staff, filtering active only")
             queryset = queryset.filter(is_active=True)
 
         queryset = queryset.annotate(
@@ -128,7 +105,6 @@ class ServiceViewSet(viewsets.ModelViewSet):
         elif ordering == '-avg_rating':
             queryset = queryset.order_by('-avg_rating', '-review_count')
 
-        print(f"[DEBUG-VIEW] Returning {queryset.count()} services")
         return queryset
 
     def perform_create(self, serializer):
