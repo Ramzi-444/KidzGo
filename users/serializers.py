@@ -7,6 +7,7 @@ from allauth.account import app_settings
 from .models import User, Parent
 from django.contrib.auth.forms import PasswordResetForm
 from django.conf import settings
+from rest_framework.authtoken.models import Token
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -86,3 +87,11 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
                 'reset_url_prefix': 'password-reset'
             }
         }
+
+class TokenSerializer(serializers.ModelSerializer):
+    """
+    Serializer for Token model.
+    """
+    class Meta:
+        model = Token
+        fields = ('key',)

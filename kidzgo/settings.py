@@ -41,8 +41,8 @@ INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
+    'django.contrib.sessions',  # Required for admin
+    'django.contrib.messages',  # Required for admin
     'django.contrib.staticfiles',
     'django.contrib.sites',
     'django_extensions',
@@ -67,9 +67,6 @@ INSTALLED_APPS = [
     'providers',
     'services',
     'reviews',
-    # Remove these for now
-    # 'products',
-    # 'bookings',
 ]
 
 # Custom user model
@@ -77,14 +74,14 @@ AUTH_USER_MODEL = 'users.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',  # Required for admin
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'kidzgo.middleware.CSRFExemptMiddleware',
     'kidzgo.middleware.ResponseFormattingMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',  # Required for admin
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
 ]
@@ -177,14 +174,21 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# REST Framework settings
+# REST Framework settings with strict token authentication
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'kidzgo.auth.SimpleTokenAuthentication',  # Simple token auth
-        'rest_framework.authentication.SessionAuthentication',  # Session auth second
+        'rest_framework.authentication.TokenAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_RENDERER_CLASSES': (
+        'rest_framework.renderers.JSONRenderer',
+    ),
+    'DEFAULT_PARSER_CLASSES': (
+        'rest_framework.parsers.JSONParser',
+        'rest_framework.parsers.FormParser',
+        'rest_framework.parsers.MultiPartParser',
     ),
     'DEFAULT_FILTER_BACKENDS': (
         'django_filters.rest_framework.DjangoFilterBackend',
@@ -303,20 +307,19 @@ REST_AUTH = {
     'USE_JWT': False,
     'SESSION_LOGIN': False,
     'TOKEN_MODEL': 'rest_framework.authtoken.models.Token',
+    'USER_DETAILS_SERIALIZER': 'users.serializers.UserSerializer',
     'SIGNUP_FIELDS': {
-        'email': {
-            'required': True
-        },
-        'username': {
-            'required': False
-        }
+        'email': {'required': True},
+        'username': {'required': False}
     },
-    # Add these settings for dj-rest-auth to prevent the deprecation warnings
     'OLD_PASSWORD_FIELD_ENABLED': True,
     'LOGOUT_ON_PASSWORD_CHANGE': False,
     'REGISTER_SERIALIZER': 'users.serializers.CustomRegisterSerializer',
     'LOGIN_SERIALIZER': 'users.serializers.CustomLoginSerializer',
-    'PASSWORD_RESET_SERIALIZER': 'users.serializers.CustomPasswordResetSerializer'
+    'PASSWORD_RESET_SERIALIZER': 'users.serializers.CustomPasswordResetSerializer',
+
+       # ——— Add this line ———
+    'LOGOUT_VIEW': 'users.views.CustomLogoutView',
 }
 
 # Additional settings to silence dj-rest-auth warnings
@@ -350,3 +353,14 @@ urlpatterns = [
 ]
 
 SITE_URL = "http://kidzgo.duckdns.org"
+
+# Session settings - Configured for admin interface only
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_NAME = 'sessionid'
+SESSION_COOKIE_AGE = 1209600  # 2 weeks
+SESSION_COOKIE_SECURE = True  # Use only with HTTPS
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+
+# Admin URL configuration
+ADMIN_URL = 'admin/'  # Change this in production for security

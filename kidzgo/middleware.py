@@ -20,6 +20,7 @@ class CSRFExemptMiddleware(MiddlewareMixin):
             r'^/api/profile/register/',
             r'^/dj-rest-auth/login/',
             r'^/dj-rest-auth/logout/',
+            r'^/dj-rest-auth/user/',
             r'^/dj-rest-auth/password/',
             
             # Social auth endpoints

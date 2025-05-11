@@ -13,7 +13,6 @@ from kidzgo.utils import format_validation_errors, error_response, success_respo
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from users.models import User
-from kidzgo.auth import SimpleTokenAuthentication
 from rest_framework.authentication import TokenAuthentication
 
 
@@ -82,7 +81,7 @@ class ServiceViewSet(viewsets.ModelViewSet):
     """
     serializer_class = ServiceSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsServiceProviderOrReadOnly]
-    authentication_classes = [SimpleTokenAuthentication]  # Use simple token auth
+    authentication_classes = [TokenAuthentication]  # Use standard TokenAuthentication
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ServiceFilter
     search_fields = ['title', 'description']

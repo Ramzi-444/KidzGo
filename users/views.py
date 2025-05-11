@@ -16,8 +16,9 @@ from django.utils.decorators import method_decorator
 from rest_framework.views import APIView
 from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
-
-
+from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.authentication import TokenAuthentication
 
 # Create your views here.
 
@@ -28,6 +29,46 @@ def profile_view(request):
 
 def home_view(request):
     return render(request, 'home.html')
+
+@method_decorator(csrf_exempt, name='dispatch')
+class CustomLogoutView(APIView):
+    """
+    Handles logout for token-authenticated users.
+    Deletes the user's auth token, effectively logging them out.
+    """
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request, *args, **kwargs):
+        try:
+            # Get user's token
+            auth_header = request.headers.get('Authorization')
+            if not auth_header or not auth_header.startswith('Token '):
+                return error_response(
+                    "Invalid authorization header. Format should be: Token <token_key>",
+                    status_code=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Delete the token
+            token = request.auth
+            if token:
+                token.delete()
+                return success_response(
+                    data={},
+                    message="Successfully logged out",
+                    status_code=status.HTTP_200_OK
+                )
+            else:
+                return error_response(
+                    "No valid token found",
+                    status_code=status.HTTP_400_BAD_REQUEST
+                )
+                
+        except Exception as e:
+            return error_response(
+                f"Error during logout: {str(e)}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 # Note: API views using TokenAuthentication do not need CSRF protection
 # Our middleware exempts these automatically based on URL pattern
