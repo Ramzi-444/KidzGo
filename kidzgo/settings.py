@@ -10,6 +10,8 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+# CURL localhost:8000/dj-rest-auth/user/ Authorization: Token aa936c7c1c76584cc0a36bd85927f8de82149de9 
+
 from pathlib import Path
 from decouple import config
 from django.urls import path, include
@@ -80,6 +82,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'kidzgo.middleware.CSRFExemptMiddleware',
+    'kidzgo.middleware.TokenAuthMiddleware',  # Process token auth headers
     'kidzgo.middleware.ResponseFormattingMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -178,8 +181,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # REST Framework settings
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework.authentication.TokenAuthentication',  # Token auth first - no CSRF needed
-        'rest_framework.authentication.SessionAuthentication',  # Session auth second - has CSRF
+        'kidzgo.auth.SimpleTokenAuthentication',  # Simple token auth
+        'rest_framework.authentication.SessionAuthentication',  # Session auth second
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -191,17 +194,23 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
+    'EXCEPTION_HANDLER': 'rest_framework.views.exception_handler',
+    'NON_FIELD_ERRORS_KEY': 'error',
 }
 
 # CSRF settings
-CSRF_COOKIE_SECURE = not DEBUG  # Use secure cookie in production
-CSRF_COOKIE_HTTPONLY = False  # JavaScript can access the CSRF cookie for forms
-CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000", "https://kidzgo.duckdns.org"]  # Same origins as CORS below
-CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
+# CSRF_COOKIE_SECURE = not DEBUG  # Use secure cookie in production
+# CSRF_COOKIE_HTTPONLY = False  # JavaScript can access the CSRF cookie for forms
+# CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:8000", "https://kidzgo.duckdns.org"]  # Same origins as CORS below
+# CSRF_USE_SESSIONS = False  # Store CSRF token in cookie, not session
+# CSRF_COOKIE_NAME = 'csrftoken'  # Default name, but being explicit
+# CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'  # Default header name
 
 # CORS settings
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",  # Your Next.js app URL
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
     "http://kidzgo.duckdns.org",
 ]
 CORS_ALLOW_CREDENTIALS = True
@@ -223,7 +232,10 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
+    'access-control-allow-origin',
 ]
+CORS_EXPOSE_HEADERS = ['content-type', 'authorization']
+CORS_PREFLIGHT_MAX_AGE = 86400  # 24 hours
 
 # Authentication and URL settings
 LOGIN_URL = '/accounts/login/'
@@ -290,7 +302,8 @@ FRONTEND_DOMAIN = config('FRONTEND_DOMAIN', default='127.0.0.1:8000')
 # dj-rest-auth settings
 REST_AUTH = {
     'USE_JWT': False,
-    'SESSION_LOGIN': True,
+    'SESSION_LOGIN': False,
+    'TOKEN_MODEL': 'rest_framework.authtoken.models.Token',
     'SIGNUP_FIELDS': {
         'email': {
             'required': True

@@ -13,6 +13,9 @@ from providers.models import ServiceProvider
 from kidzgo.utils import format_validation_errors, error_response, success_response
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from rest_framework.views import APIView
+from django.contrib.auth import authenticate
+from rest_framework.authtoken.models import Token
 
 
 
@@ -149,3 +152,194 @@ def perform_create(self, serializer):
     else:
         provider = self.request.user.provider_profile
     serializer.save(provider=provider)
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def verify_token(request):
+    """
+    Simple endpoint to verify if a token is valid.
+    Returns user info if token is valid, 401 if not.
+    """
+    return success_response({
+        'id': request.user.id,
+        'email': request.user.email,
+        'role': request.user.role,
+        'is_authenticated': request.user.is_authenticated,
+        'has_provider_profile': hasattr(request.user, 'provider_profile'),
+    }, message="Token is valid")
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@csrf_exempt
+def get_token(request):
+    """
+    Endpoint to easily get a token for testing.
+    Provide email and password to get a valid token.
+    """
+    email = request.data.get('email')
+    password = request.data.get('password')
+    
+    if not email or not password:
+        return error_response("Email and password are required")
+    
+    user = authenticate(email=email, password=password)
+    
+    if user:
+        token, created = Token.objects.get_or_create(user=user)
+        return success_response({
+            'token': token.key,
+            'use_with': f'Authorization: Token {token.key}',
+            'user_id': user.id,
+            'email': user.email,
+            'role': user.role,
+            'is_authenticated': user.is_authenticated,
+            'has_provider_profile': hasattr(user, 'provider_profile'),
+        }, message="Token generated successfully")
+    else:
+        return error_response("Invalid email or password")
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def test_token_auth(request):
+    """
+    Manually test token authentication from raw request
+    """
+    print("[DEBUG-TEST] Raw token test endpoint accessed")
+    
+    # Get auth header
+    auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+    print(f"[DEBUG-TEST] Auth header: {auth_header}")
+    
+    # Try to manually authenticate
+    if auth_header.startswith('Token '):
+        token_key = auth_header.split(' ')[1].strip()
+        print(f"[DEBUG-TEST] Extracted token: {token_key[:10]}...")
+        
+        # Look up token in database
+        try:
+            token = Token.objects.get(key=token_key)
+            user = token.user
+            print(f"[DEBUG-TEST] Token found! User: {user.email}, ID: {user.id}")
+            
+            return Response({
+                'success': True,
+                'message': 'Manual token authentication successful',
+                'user': {
+                    'id': user.id,
+                    'email': user.email,
+                    'role': user.role
+                }
+            })
+        except Token.DoesNotExist:
+            print("[DEBUG-TEST] Token not found in database")
+            return Response({
+                'error': 'Token not found in database',
+                'token_prefix': token_key[:10] if len(token_key) > 10 else token_key
+            }, status=401)
+    
+    # No valid auth header
+    return Response({
+        'error': 'No valid token in authorization header',
+        'header': auth_header
+    }, status=401)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def raw_auth_test(request):
+    """Raw token authentication test"""
+    print("[DEBUG-RAW] Starting raw auth test")
+    
+    # Get authorization header
+    auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+    print(f"[DEBUG-RAW] Authorization header: {auth_header}")
+    
+    # Check the token directly
+    if auth_header.startswith('Token '):
+        token_key = auth_header.split(' ', 1)[1].strip()
+        print(f"[DEBUG-RAW] Token key extracted: {token_key[:10]}...")
+        
+        # Try to get user directly from token
+        try:
+            token = Token.objects.get(key=token_key)
+            user = token.user
+            print(f"[DEBUG-RAW] Found user {user.email} (ID: {user.id}) with role {user.role}")
+            
+            # Create a fresh response with user info
+            return Response({
+                'raw_auth_success': True,
+                'token_key': token_key[:10] + "...",
+                'user': {
+                    'id': user.id,
+                    'email': user.email,
+                    'role': user.role,
+                    'is_active': user.is_active
+                }
+            })
+        except Token.DoesNotExist:
+            print(f"[DEBUG-RAW] Token {token_key[:10]}... not found in database")
+            return Response({
+                'raw_auth_success': False,
+                'error': 'Token not found in database',
+                'token_prefix': token_key[:10]
+            }, status=401)
+    
+    # No token found
+    return Response({
+        'raw_auth_success': False,
+        'error': 'No token in authorization header',
+        'header': auth_header
+    }, status=401)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def direct_token_query(request):
+    """Directly query the token in the database with SQL"""
+    print("[DEBUG-SQL] Starting direct token SQL query")
+    
+    # Extract token from header
+    auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+    if not auth_header.startswith('Token '):
+        return Response({
+            'error': 'No valid token header found',
+            'header': auth_header
+        }, status=400)
+    
+    token_key = auth_header.split(' ', 1)[1].strip()
+    print(f"[DEBUG-SQL] Token key: {token_key[:10]}...")
+    
+    # Query token directly with SQL
+    from django.db import connection
+    with connection.cursor() as cursor:
+        # Query the token
+        cursor.execute(
+            "SELECT a.id, a.key, a.created, b.id, b.email, b.role, b.is_active FROM authtoken_token a " +
+            "JOIN users_user b ON a.user_id = b.id WHERE a.key = %s", 
+            [token_key]
+        )
+        row = cursor.fetchone()
+        
+        if row:
+            token_id, token_key_db, token_created, user_id, user_email, user_role, user_active = row
+            print(f"[DEBUG-SQL] Found token for user {user_email} (ID: {user_id})")
+            
+            return Response({
+                'sql_query_success': True,
+                'token': {
+                    'id': token_id,
+                    'key': token_key_db[:10] + "...",
+                    'created': token_created
+                },
+                'user': {
+                    'id': user_id,
+                    'email': user_email,
+                    'role': user_role,
+                    'is_active': user_active
+                }
+            })
+        else:
+            print("[DEBUG-SQL] No token found in database")
+            return Response({
+                'sql_query_success': False,
+                'error': 'Token not found in database',
+                'token_key': token_key[:10] + "..."
+            }, status=404)

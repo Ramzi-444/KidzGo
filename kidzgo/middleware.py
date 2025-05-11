@@ -3,6 +3,9 @@ import re
 import json
 from django.http import JsonResponse
 from rest_framework import status
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CSRFExemptMiddleware(MiddlewareMixin):
     """
@@ -13,6 +16,12 @@ class CSRFExemptMiddleware(MiddlewareMixin):
     3. OAuth endpoints used for social authentication
     """
     def process_request(self, request):
+        # Debug: Log the request path and method
+        print(f"[DEBUG-CSRF] Request: {request.method} {request.path}")
+        if 'Authorization' in request.headers:
+            auth_header = request.headers['Authorization']
+            print(f"[DEBUG-CSRF] Auth header: {auth_header[:15]}...")
+        
         # List of URL patterns to exempt from CSRF
         csrf_exempt_urls = [
             # Auth endpoints
@@ -39,9 +48,14 @@ class CSRFExemptMiddleware(MiddlewareMixin):
             if re.match(pattern, request.path):
                 # Mark this request as CSRF exempt
                 setattr(request, '_dont_enforce_csrf_checks', True)
+                print(f"[DEBUG-CSRF] CSRF exempted for {request.path}")
                 break
         
-        return None 
+        # Debug: Display CSRF exemption status
+        csrf_exempt = getattr(request, '_dont_enforce_csrf_checks', False)
+        print(f"[DEBUG-CSRF] CSRF exempt status: {csrf_exempt}")
+        
+        return None
 
 class ResponseFormattingMiddleware(MiddlewareMixin):
     """
@@ -50,15 +64,20 @@ class ResponseFormattingMiddleware(MiddlewareMixin):
     """
     
     def process_response(self, request, response):
+        # Debug: Log response status code
+        print(f"[DEBUG-RESPONSE] Response for {request.method} {request.path}: {response.status_code}")
+        
         # Only process API requests
         if not request.path.startswith('/api/') and not request.path.startswith('/dj-rest-auth/'):
             return response
             
         # Only process JSON responses with error status codes
         if response.status_code >= 400 and hasattr(response, 'content'):
+            # Debug: Log error responses in detail
+            print(f"[DEBUG-RESPONSE] Error response {response.status_code} for {request.path}")
             try:
-                # Try to parse JSON content
                 content = json.loads(response.content.decode('utf-8'))
+                print(f"[DEBUG-RESPONSE] Response content: {content}")
                 
                 # Format password errors
                 if 'password' in content or 'password1' in content or 'password2' in content:
@@ -89,9 +108,9 @@ class ResponseFormattingMiddleware(MiddlewareMixin):
                             status=response.status_code
                         )
                         
-            except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+            except (json.JSONDecodeError, UnicodeDecodeError, AttributeError) as e:
                 # Not JSON or other error, leave as is
-                pass
+                print(f"[DEBUG-RESPONSE] Error parsing response: {str(e)}")
                 
         return response
     
@@ -118,6 +137,27 @@ class ResponseFormattingMiddleware(MiddlewareMixin):
         if 'password' in content and isinstance(content['password'], list):
             return f"Password error: {content['password'][0]}"
             
+        return None
+
+class TokenAuthMiddleware(MiddlewareMixin):
+    """
+    Middleware to ensure token authorization headers are properly formatted for DRF.
+    Sometimes servers can transform the headers in unexpected ways.
+    """
+    def process_request(self, request):
+        # Check if the authorization header exists
+        auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+        print(f"[DEBUG-TOKEN-MW] Original auth header: {auth_header}")
+        
+        # Try to extract the token if the header exists
+        if auth_header.startswith('Token '):
+            token = auth_header.split(' ', 1)[1].strip()
+            print(f"[DEBUG-TOKEN-MW] Token extracted: {token[:10]}...")
+            
+            # Ensure the header is properly formatted
+            request.META['HTTP_AUTHORIZATION'] = f'Token {token}'
+            print(f"[DEBUG-TOKEN-MW] Normalized auth header: {request.META['HTTP_AUTHORIZATION']}")
+        
         return None
 
 # You can add more custom middleware classes here 

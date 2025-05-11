@@ -1,5 +1,8 @@
 from rest_framework.response import Response
 from rest_framework import status
+from functools import wraps
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 def format_validation_errors(serializer_errors):
     """
@@ -59,4 +62,28 @@ def success_response(data=None, message=None, status_code=status.HTTP_200_OK):
     if not response_data and data is not None:
         return Response(data, status=status_code)
     
-    return Response(response_data, status=status_code) 
+    return Response(response_data, status=status_code)
+
+def ensure_csrf_exempt(view_func):
+    """
+    Decorator to ensure a view function is exempt from CSRF verification.
+    This is useful for API endpoints that use token authentication.
+    """
+    @wraps(view_func)
+    def wrapped_view(*args, **kwargs):
+        return view_func(*args, **kwargs)
+    return csrf_exempt(wrapped_view)
+
+def csrf_exempt_api_view(cls):
+    """
+    Class decorator to make all methods of a class-based view exempt from CSRF.
+    Useful for API views that use token authentication.
+    """
+    view_dispatch = cls.dispatch
+    
+    @method_decorator(csrf_exempt)
+    def csrf_exempt_dispatch(self, request, *args, **kwargs):
+        return view_dispatch(self, request, *args, **kwargs)
+    
+    cls.dispatch = csrf_exempt_dispatch
+    return cls 
