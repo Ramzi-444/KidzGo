@@ -42,6 +42,18 @@ class CSRFExemptMiddleware(MiddlewareMixin):
                 setattr(request, '_dont_enforce_csrf_checks', True)
                 break
         
+        # Ensure proper token authentication format for REST endpoints
+        auth_header = request.headers.get('Authorization')
+        if auth_header and not auth_header.startswith('Token '):
+            # If header exists but doesn't start with 'Token ', update it
+            if auth_header.startswith('Bearer '):
+                # Convert from Bearer to Token format
+                token = auth_header.replace('Bearer ', '', 1)
+                request.META['HTTP_AUTHORIZATION'] = f'Token {token}'
+            elif ' ' not in auth_header:
+                # If just the token is provided without prefix, add the Token prefix
+                request.META['HTTP_AUTHORIZATION'] = f'Token {auth_header}'
+        
         return None
 
 class ResponseFormattingMiddleware(MiddlewareMixin):

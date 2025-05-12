@@ -317,10 +317,11 @@ REST_AUTH = {
     'REGISTER_SERIALIZER': 'users.serializers.CustomRegisterSerializer',
     'LOGIN_SERIALIZER': 'users.serializers.CustomLoginSerializer',
     'PASSWORD_RESET_SERIALIZER': 'users.serializers.CustomPasswordResetSerializer',
-
-       # ——— Add this line ———
     'LOGOUT_VIEW': 'users.views.CustomLogoutView',
 }
+
+# Simple string format for password reset URL (no need for full URL)
+PASSWORD_RESET_CONFIRM_URL = 'password/reset/confirm'
 
 # Additional settings to silence dj-rest-auth warnings
 ACCOUNT_EMAIL_REQUIRED = True  # Keep this for dj-rest-auth compatibility

@@ -8,8 +8,8 @@ from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 from django.contrib.auth import views as auth_views
 
-from users.views import profile_view, home_view, CustomLogoutView
-from users.auth_views import PublicRegisterView
+from users.views import profile_view, home_view, CustomLogoutView, debug_auth, custom_password_reset_confirm, password_reset_redirect
+from users.auth_views import PublicRegisterView, EnhancedUserDetailsView
 
 # Swagger / OpenAPI setup
 schema_view = get_schema_view(
@@ -28,8 +28,16 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
 
-    # Custom token logout (takes precedence)
+    # Debug endpoints
+    path('api/debug/auth/', debug_auth, name='debug_auth'),
+
+    # Password reset
+    path('reset-password/', password_reset_redirect, name='password_reset_redirect'),
+
+    # Custom API endpoints for auth
     path('dj-rest-auth/logout/', CustomLogoutView.as_view(), name='rest_logout'),
+    path('dj-rest-auth/user/', EnhancedUserDetailsView.as_view(), name='rest_user_details'),
+    path('dj-rest-auth/password/reset/confirm/', custom_password_reset_confirm, name='rest_password_reset_confirm'),
 
     # dj-rest-auth endpoints
     path('dj-rest-auth/', include('dj_rest_auth.urls')),
@@ -49,31 +57,6 @@ urlpatterns = [
     path('accounts/google/login/',
          RedirectView.as_view(url='/accounts/google/login/'),
          name='google_login'),
-
-    # Password reset patterns
-    path(
-        'password-reset/<uidb64>/<token>/',
-        auth_views.PasswordResetConfirmView.as_view(
-            template_name='account/password_reset_confirm.html',
-            success_url='/accounts/login/?password_reset=success'
-        ),
-        name='password_reset_confirm'
-    ),
-    # Legacy/reset redirects
-    path(
-        'account/reset-password/confirm/<uidb64>/<token>/',
-        RedirectView.as_view(
-            pattern_name='password_reset_confirm',
-            query_string=True
-        )
-    ),
-    path(
-        'accounts/reset/confirm/<uidb64>/<token>/',
-        RedirectView.as_view(
-            pattern_name='password_reset_confirm',
-            query_string=True
-        )
-    ),
 
     # API endpoints
     path('api/profile/', include('users.urls')),

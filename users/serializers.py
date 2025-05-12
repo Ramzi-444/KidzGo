@@ -67,25 +67,18 @@ class CustomLoginSerializer(LoginSerializer):
     class Meta:
         ref_name = "CustomLoginSerializer"
 
-# Fixed implementation of password reset
+# Simple password reset serializer
 class CustomPasswordResetSerializer(PasswordResetSerializer):
     """
-    Custom password reset serializer for KidzGo application
+    Custom password reset serializer with clean, simple implementation
     """
     password_reset_form_class = PasswordResetForm
     
     def get_email_options(self):
-        # Get domain from settings or use default for development
-        domain = getattr(settings, 'FRONTEND_DOMAIN', '127.0.0.1:8000')
-        
         return {
-            'domain_override': domain,
-            'subject_template_name': 'account/email/password_reset_subject.txt',
-            'email_template_name': 'account/email/password_reset_email.html',
-            'html_email_template_name': 'account/email/password_reset_email.html',
-            'extra_email_context': {
-                'reset_url_prefix': 'password-reset'
-            }
+            'subject_template_name': 'reset_password/password_reset_subject.txt',
+            'email_template_name': 'reset_password/password_reset_email.txt',
+            'html_email_template_name': None,  # Use plain text email for simplicity
         }
 
 class TokenSerializer(serializers.ModelSerializer):
