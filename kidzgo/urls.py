@@ -64,6 +64,7 @@ urlpatterns = [
     path('api/providers/', include('providers.urls')),
     path('api/services/', include('services.urls')),
     path('api/bookings/', include('bookings.urls')),
+    path('api/reviews/', include('reviews.urls')),
 
     # API documentation
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
