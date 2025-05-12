@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'providers',
     'services',
     'reviews',
+    'bookings',
 ]
 
 # Custom user model
