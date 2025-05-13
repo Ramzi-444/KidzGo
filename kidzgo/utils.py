@@ -23,22 +23,35 @@ def format_validation_errors(serializer_errors):
             errors[field] = field_errors
     return errors
 
-def error_response(message, errors=None, status_code=status.HTTP_400_BAD_REQUEST):
+def error_response(message, errors=None, status_code=status.HTTP_400_BAD_REQUEST, debug=None):
     """
-    Create a consistent error response format
+    Standard error response format for all API responses.
     
     Args:
         message (str): Main error message
-        errors (dict, optional): Field-specific errors
-        status_code: HTTP status code
-        
+        errors (dict, optional): Detailed validation errors
+        status_code (int, optional): HTTP status code
+        debug (dict, optional): Debug data for development purposes
+    
     Returns:
-        Response: DRF Response object
+        Response: DRF Response object with standardized error format
     """
-    response_data = {"error": message}
+    response_data = {
+        'success': False,
+        'message': message
+    }
+    
     if errors:
-        response_data["errors"] = errors
-    return Response(response_data, status=status_code)
+        response_data['errors'] = errors
+    
+    # Include debug data if provided, useful for development and testing
+    if debug:
+        response_data['debug'] = debug
+    
+    return Response(
+        response_data,
+        status=status_code
+    )
 
 def success_response(data=None, message=None, status_code=status.HTTP_200_OK):
     """

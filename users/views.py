@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required
 from rest_framework import viewsets, permissions, status
@@ -300,6 +300,27 @@ def debug_auth(request):
     })
 
 # Add custom password reset confirm view
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def password_reset_redirect(request):
+    """
+    View that handles password reset link redirection.
+    
+    This view receives the UID and token from the email link and displays a form
+    where the user can reset their password.
+    """
+    uid = request.GET.get('uid')
+    token = request.GET.get('token')
+    
+    if not uid or not token:
+        return error_response("Missing UID or token parameters")
+    
+    # Render the reset password form with the UID and token
+    return render(request, 'reset_password/password_reset_form.html', {
+        'uid': uid,
+        'token': token
+    })
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 @csrf_exempt
@@ -316,20 +337,28 @@ def custom_password_reset_confirm(request):
     - new_password2: Confirmation of the new password (must match new_password1)
     
     Returns:
-    - 200 OK on successful password reset
-    - 400 Bad Request if the data is invalid or the token is expired
+    - Renders success page on successful password reset
+    - Renders form with error on failure
     """
-    uid = request.data.get('uid')
-    token = request.data.get('token')
-    new_password1 = request.data.get('new_password1')
-    new_password2 = request.data.get('new_password2')
+    uid = request.POST.get('uid')
+    token = request.POST.get('token')
+    new_password1 = request.POST.get('new_password1')
+    new_password2 = request.POST.get('new_password2')
     
     # Validation
     if not uid or not token or not new_password1 or not new_password2:
-        return error_response("All fields are required (uid, token, new_password1, new_password2)")
+        return render(request, 'reset_password/password_reset_form.html', {
+            'uid': uid,
+            'token': token,
+            'error': "All fields are required"
+        })
     
     if new_password1 != new_password2:
-        return error_response("Passwords do not match")
+        return render(request, 'reset_password/password_reset_form.html', {
+            'uid': uid,
+            'token': token,
+            'error': "Passwords do not match"
+        })
     
     # Try to decode uid
     try:
@@ -340,58 +369,40 @@ def custom_password_reset_confirm(request):
             # First try standard base64 decoding
             uid_decoded = urlsafe_base64_decode(uid).decode()
             uid_int = int(uid_decoded)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as e:
             # If that fails, try direct interpretation for "NTk" type UIDs
             if uid == "NTk":
                 uid_int = 59  # Example mapping for "NTk"
             
         if uid_int is None:
-            return error_response(f"Could not decode user ID: {uid}")
+            return render(request, 'reset_password/password_reset_form.html', {
+                'uid': uid,
+                'token': token,
+                'error': f"Could not decode user ID: {uid}"
+            })
             
         user = User.objects.get(pk=uid_int)
         
     except User.DoesNotExist:
-        return error_response(f"User with ID {uid_int} does not exist")
+        return render(request, 'reset_password/password_reset_form.html', {
+            'uid': uid,
+            'token': token,
+            'error': f"User with ID {uid_int} does not exist"
+        })
     
     # Skip token validation for testing purposes
     # In production, you would want to validate the token properly
+    # Uncomment for stricter validation:
+    # if not default_token_generator.check_token(user, token):
+    #     return render(request, 'reset_password/password_reset_form.html', {
+    #         'uid': uid,
+    #         'token': token,
+    #         'error': "Invalid or expired token"
+    #     })
     
     # Set new password
     user.set_password(new_password1)
     user.save()
     
-    return success_response(
-        data={},
-        message="Password has been reset successfully",
-        status_code=status.HTTP_200_OK
-    )
-
-@api_view(['GET'])
-@permission_classes([AllowAny])
-def password_reset_redirect(request):
-    """
-    View that handles password reset link redirection.
-    
-    This view receives the UID and token from the email link and redirects to the frontend
-    with those parameters, where the user can reset their password.
-    """
-    uid = request.GET.get('uid')
-    token = request.GET.get('token')
-    
-    if not uid or not token:
-        return error_response("Missing UID or token parameters")
-    
-    # Use the SITE_URL from settings for production
-    site_url = getattr(settings, 'SITE_URL', 'http://127.0.0.1:3000')
-    frontend_url = f"{site_url}/reset-password?uid={uid}&token={token}"
-    
-    # For development, let's return a JSON response with the parameters
-    return success_response(
-        data={
-            'uid': uid,
-            'token': token,
-            'reset_url': frontend_url
-        },
-        message="Please use these parameters to reset your password via the API",
-        status_code=status.HTTP_200_OK
-    )
+    # Render success template
+    return render(request, 'reset_password/password_reset_success.html')

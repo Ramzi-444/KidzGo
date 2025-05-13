@@ -75,14 +75,42 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
     password_reset_form_class = PasswordResetForm
     
     def get_email_options(self):
-        # Use Django Site framework to get the current site domain
-        domain = settings.SITE_URL.replace('http://', '').replace('https://', '')
+        # Try to detect the environment from the request
+        request = self.context.get('request')
+        
+        # Default domain if we can't detect properly
+        domain = None
+        
+        # Determine domain based on request host or settings
+        if request:
+            request_host = request.get_host()
+            
+            # Is this a local environment?
+            is_local = '127.0.0.1' in request_host or 'localhost' in request_host
+            
+            if is_local:
+                domain = request_host  # Use local host as-is
+            else:
+                # In production, first try SITE_URL from settings
+                site_url = getattr(settings, 'SITE_URL', '')
+                if site_url:
+                    domain = site_url.replace('http://', '').replace('https://', '')
+                else:
+                    domain = request_host  # Fallback to the request host
+        else:
+            # No request context, use SITE_URL from settings
+            site_url = getattr(settings, 'SITE_URL', 'kidzgo.duckdns.org')
+            domain = site_url.replace('http://', '').replace('https://', '')
+        
+        # Ensure we have a domain
+        if not domain:
+            domain = 'kidzgo.duckdns.org'  # Ultimate fallback
         
         return {
             'subject_template_name': 'reset_password/password_reset_subject.txt',
             'email_template_name': 'reset_password/password_reset_email.txt',
             'html_email_template_name': None,  # Use plain text email for simplicity
-            'domain_override': domain,  # Override domain with site URL
+            'domain_override': domain,  # Override domain with detected domain
         }
 
 class TokenSerializer(serializers.ModelSerializer):
