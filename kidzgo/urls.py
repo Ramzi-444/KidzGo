@@ -33,6 +33,7 @@ urlpatterns = [
 
     # Password reset
     path('reset-password/', password_reset_redirect, name='password_reset_redirect'),
+    path('dj-rest-auth/password/reset/redirect/', password_reset_redirect, name='password_reset_redirect_path'),
 
     # Custom API endpoints for auth
     path('dj-rest-auth/logout/', CustomLogoutView.as_view(), name='rest_logout'),

@@ -23,6 +23,7 @@ from dj_rest_auth.views import UserDetailsView
 from .auth import FlexibleTokenAuthentication
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_decode
+from django.conf import settings
 
 # Create your views here.
 
@@ -380,9 +381,9 @@ def password_reset_redirect(request):
     if not uid or not token:
         return error_response("Missing UID or token parameters")
     
-    # In production, you would redirect to your frontend URL
-    # For now, we'll redirect to the API endpoint with parameters
-    frontend_url = f"http://127.0.0.1:3000/reset-password?uid={uid}&token={token}"
+    # Use the SITE_URL from settings for production
+    site_url = getattr(settings, 'SITE_URL', 'http://127.0.0.1:3000')
+    frontend_url = f"{site_url}/reset-password?uid={uid}&token={token}"
     
     # For development, let's return a JSON response with the parameters
     return success_response(

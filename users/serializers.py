@@ -75,10 +75,14 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
     password_reset_form_class = PasswordResetForm
     
     def get_email_options(self):
+        # Use Django Site framework to get the current site domain
+        domain = settings.SITE_URL.replace('http://', '').replace('https://', '')
+        
         return {
             'subject_template_name': 'reset_password/password_reset_subject.txt',
             'email_template_name': 'reset_password/password_reset_email.txt',
             'html_email_template_name': None,  # Use plain text email for simplicity
+            'domain_override': domain,  # Override domain with site URL
         }
 
 class TokenSerializer(serializers.ModelSerializer):
