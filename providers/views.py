@@ -22,13 +22,14 @@ class ServiceCategoryViewSet(viewsets.ModelViewSet):
     """ViewSet for viewing and editing Service Categories"""
     queryset = ServiceCategory.objects.all()
     serializer_class = ServiceCategorySerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]  # Allow public access
     
     def get_permissions(self):
-        """Only allow staff users to create/update/delete categories"""
+        """Allow public access for list and retrieve, but restrict other actions"""
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
             return [permissions.IsAdminUser()]
-        return super().get_permissions()
+        # Allow public access for list and retrieve
+        return [permissions.AllowAny()]
 
 class ServiceProviderViewSet(viewsets.ModelViewSet):
     """ViewSet for viewing and editing Service Provider profiles"""
