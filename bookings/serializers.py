@@ -16,7 +16,7 @@ class BookingCreateSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Booking
-        fields = ['service_id', 'child_id', 'notes']
+        fields = ['service_id', 'child_id', 'appointment_date', 'appointment_time', 'notes']
     
     def validate_child_id(self, value):
         """Ensure child belongs to the authenticated parent"""
@@ -47,16 +47,23 @@ class BookingDetailSerializer(serializers.ModelSerializer):
     service_title = serializers.ReadOnlyField(source='service.title')
     service_provider = serializers.ReadOnlyField(source='service.provider.business_name')
     status_display = serializers.ReadOnlyField(source='get_status_display')
+    provider_id = serializers.ReadOnlyField(source='provider.id')
+    provider_name = serializers.ReadOnlyField(source='provider.business_name')
     
     class Meta:
         model = Booking
         fields = [
             'id', 'parent', 'child', 'child_name', 'service', 'service_title',
-            'service_provider', 'status', 'status_display', 'is_paid',
-            'notes', 'created', 'updated'
+            'service_provider', 'provider_id', 'provider_name', 'status', 'status_display', 'is_paid',
+            'appointment_date', 'appointment_time', 'notes', 'rejection_reason', 'created', 'updated'
         ]
         read_only_fields = [
             'id', 'parent', 'child', 'child_name', 'service', 'service_title',
-            'service_provider', 'status', 'status_display', 'is_paid',
-            'created', 'updated'
-        ] 
+            'service_provider', 'provider_id', 'provider_name', 'status', 'status_display', 'is_paid',
+            'rejection_reason', 'created', 'updated'
+        ]
+
+class RejectBookingSerializer(serializers.Serializer):
+    """Serializer for rejecting a booking"""
+    reason = serializers.CharField(max_length=500, required=False, 
+                                   help_text="Reason for rejecting the booking") 

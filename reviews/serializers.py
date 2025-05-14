@@ -20,9 +20,14 @@ class ReviewSerializer(serializers.ModelSerializer):
     def validate(self, data):
         """
         Check that the user hasn't already reviewed this service
+        Only applies validation for new reviews, not updates
         """
         request = self.context.get('request')
         if request and hasattr(request, 'user'):
+            # Skip validation if this is an update operation (PUT/PATCH)
+            if self.instance is not None:
+                return data
+                
             service = data.get('service')
             user = request.user
             

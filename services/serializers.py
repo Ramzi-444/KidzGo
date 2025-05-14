@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from django.db.models import Avg
+from django.db.models import Avg, Count
 from .models import Service
 from providers.serializers import ServiceProviderSerializer, ServiceCategorySerializer
 
@@ -10,11 +10,15 @@ class ServiceSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     city = serializers.CharField(source='provider.city', read_only=True)
     avg_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
     
     def get_avg_rating(self, obj):
         avg = obj.reviews.aggregate(avg=Avg('rating'))['avg']
         return avg or 0.0
+    
+    def get_review_count(self, obj):
+        return obj.reviews.count()
     
     def get_image_url(self, obj):
         if obj.image:
@@ -29,7 +33,7 @@ class ServiceSerializer(serializers.ModelSerializer):
             'start_time', 'end_time',
             'category', 'category_name', 'category_detail', 
             'provider', 'provider_name', 'provider_detail',
-            'city', 'avg_rating', 'image', 'image_url',
+            'city', 'avg_rating', 'review_count', 'image', 'image_url',
             'is_active', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at', 'avg_rating', 'image_url', 'provider'] 
+        read_only_fields = ['id', 'created_at', 'updated_at', 'avg_rating', 'review_count', 'image_url', 'provider'] 

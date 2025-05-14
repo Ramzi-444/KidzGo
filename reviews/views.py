@@ -28,9 +28,10 @@ class ReviewViewSet(mixins.CreateModelMixin,
                     mixins.RetrieveModelMixin,
                     mixins.DestroyModelMixin,
                     mixins.ListModelMixin,
+                    mixins.UpdateModelMixin,
                     viewsets.GenericViewSet):
     """
-    API endpoint that allows users to create and view reviews.
+    API endpoint that allows users to create, update, view and delete reviews.
     """
     serializer_class = ReviewSerializer
     authentication_classes = [TokenAuthentication]
@@ -89,6 +90,35 @@ class ReviewViewSet(mixins.CreateModelMixin,
         serializer = ServiceReviewsSerializer(data)
         return Response(serializer.data)
     
+    @action(detail=False, methods=['get'])
+    def my_service_review(self, request):
+        """
+        Get the authenticated user's review for a specific service
+        """
+        if not request.user.is_authenticated:
+            return Response(
+                {"detail": "Authentication required"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+            
+        service_id = request.query_params.get('service_id', None)
+        if service_id is None:
+            return Response(
+                {"detail": "service_id query parameter is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+            
+        service = get_object_or_404(Service, pk=service_id)
+        try:
+            review = Review.objects.get(service=service, user=request.user)
+            serializer = ReviewSerializer(review)
+            return Response(serializer.data)
+        except Review.DoesNotExist:
+            return Response(
+                {"detail": "You have not reviewed this service yet"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+    
     def create(self, request, *args, **kwargs):
         """
         Create a review if the user hasn't already reviewed this service
@@ -98,6 +128,23 @@ class ReviewViewSet(mixins.CreateModelMixin,
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+    
+    def update(self, request, *args, **kwargs):
+        """
+        Update a review if the user is the owner
+        """
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        if getattr(instance, '_prefetched_objects_cache', None):
+            # If 'prefetch_related' has been applied to a queryset, we need to
+            # forcibly invalidate the prefetch cache on the instance.
+            instance._prefetched_objects_cache = {}
+
+        return Response(serializer.data)
     
     def destroy(self, request, *args, **kwargs):
         """
