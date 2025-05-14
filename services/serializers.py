@@ -9,6 +9,7 @@ class ServiceSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source='provider.user.get_full_name', read_only=True)
     category_name = serializers.CharField(source='category.name', read_only=True)
     city = serializers.CharField(source='provider.city', read_only=True)
+    provider_city = serializers.CharField(write_only=True, required=False)
     avg_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
@@ -33,7 +34,7 @@ class ServiceSerializer(serializers.ModelSerializer):
             'start_time', 'end_time',
             'category', 'category_name', 'category_detail', 
             'provider', 'provider_name', 'provider_detail',
-            'city', 'avg_rating', 'review_count', 'image', 'image_url',
+            'city', 'provider_city', 'avg_rating', 'review_count', 'image', 'image_url',
             'is_active', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at', 'avg_rating', 'review_count', 'image_url', 'provider'] 

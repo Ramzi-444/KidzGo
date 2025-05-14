@@ -127,11 +127,22 @@ class ServiceViewSet(viewsets.ModelViewSet):
                 "You must have a provider role to create services. Please update your profile role first."
             )
         
+        # Get provider city if provided in serializer
+        provider_city = serializer.validated_data.pop('provider_city', None)
+        
         # Get or create provider profile
         try:
             provider = ServiceProvider.objects.get(user_id=user_id)
+            # Update provider city if provided and not already set
+            if provider_city and not provider.city:
+                provider.city = provider_city
+                provider.save()
         except ServiceProvider.DoesNotExist:
-            provider = ServiceProvider.objects.create(user=user)
+            # Create provider profile with city if provided
+            provider_data = {'user': user}
+            if provider_city:
+                provider_data['city'] = provider_city
+            provider = ServiceProvider.objects.create(**provider_data)
         
         # Save with provider
         serializer.save(provider=provider)
