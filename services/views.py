@@ -40,7 +40,7 @@ class IsServiceProviderOrReadOnly(permissions.BasePermission):
         try:
             print(f"[DEBUG-PERM] User ID: {request.user.id}, Email: {request.user.email}")
             print(f"[DEBUG-PERM] User role: {request.user.role}")
-            has_permission = request.user.role == 'provider'
+            has_permission = hasattr(request.user, 'role') and request.user.role == 'provider'
             print(f"[DEBUG-PERM] Is provider role: {has_permission}")
             return has_permission
         except Exception as e:
@@ -55,6 +55,11 @@ class IsServiceProviderOrReadOnly(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             print("[DEBUG-PERM] Safe method allowed for object")
             return True
+            
+        # Check if user is authenticated
+        if not request.user.is_authenticated:
+            print("[DEBUG-PERM] User not authenticated for object access")
+            return False
             
         # For POST/PUT/PATCH/DELETE, check if user has access to this service
         # Get fresh user object if using token auth

@@ -94,7 +94,7 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         provider = get_object_or_404(ServiceProvider, pk=pk)
         
         # Only return active services unless user is staff or the provider themselves
-        if request.user.is_staff or (request.user.role == 'provider' and provider.user == request.user):
+        if request.user.is_authenticated and (request.user.is_staff or (request.user.role == 'provider' and provider.user == request.user)):
             services = Service.objects.filter(provider=provider)
         else:
             services = Service.objects.filter(provider=provider, is_active=True)
