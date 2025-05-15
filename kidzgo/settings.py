@@ -359,7 +359,7 @@ urlpatterns = [
     path('redoc/', schema_view.with_ui('redoc', cache_timeout=0), name='schema-redoc'),
 ]
 
-SITE_URL = "http://kidzgo.duckdns.org"
+SITE_URL = config('SITE_URL', default='')
 
 # Session settings - Configured for admin interface only
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
