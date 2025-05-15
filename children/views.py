@@ -4,6 +4,9 @@ from rest_framework.response import Response
 from .models import Child
 from .serializers import ChildSerializer
 from users.models import Parent
+from users.auth import FlexibleTokenAuthentication
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 class IsParentOfChild(permissions.BasePermission):
     """
@@ -16,12 +19,14 @@ class IsParentOfChild(permissions.BasePermission):
         # Write permissions are only allowed to the parent of the child
         return obj.parent.user == request.user
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ChildViewSet(viewsets.ModelViewSet):
     """
     ViewSet for viewing and editing Child instances.
     """
     serializer_class = ChildSerializer
     permission_classes = [permissions.IsAuthenticated, IsParentOfChild]
+    authentication_classes = [FlexibleTokenAuthentication]
     
     def get_queryset(self):
         # Users can only see children linked to their parent profile

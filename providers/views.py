@@ -9,20 +9,35 @@ from services.models import Service
 from services.serializers import ServiceSerializer
 from kidzgo.utils import format_validation_errors, error_response, success_response
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.authentication import TokenAuthentication
+from users.auth import FlexibleTokenAuthentication
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 # Create your views here.
 
 class IsProviderUser(permissions.BasePermission):
     """Permission to only allow provider access to their own profile"""
+    def has_permission(self, request, view):
+        # For the 'me' action, we want to allow access even if the role hasn't been set yet
+        # The me endpoint itself will handle telling the user they need to set their role
+        if view.action == 'me':
+            return request.user.is_authenticated
+        
+        # For other actions, check if the user has the provider role
+        return request.user.is_authenticated and request.user.role == 'provider'
+        
     def has_object_permission(self, request, view, obj):
         # Only allow providers to edit their own profile
         return obj.user == request.user
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ServiceCategoryViewSet(viewsets.ModelViewSet):
     """ViewSet for viewing and editing Service Categories"""
     queryset = ServiceCategory.objects.all()
     serializer_class = ServiceCategorySerializer
     permission_classes = [permissions.AllowAny]  # Allow public access
+    authentication_classes = [FlexibleTokenAuthentication]
     
     def get_permissions(self):
         """Allow public access for list and retrieve, but restrict other actions"""
@@ -31,10 +46,12 @@ class ServiceCategoryViewSet(viewsets.ModelViewSet):
         # Allow public access for list and retrieve
         return [permissions.AllowAny()]
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ServiceProviderViewSet(viewsets.ModelViewSet):
     """ViewSet for viewing and editing Service Provider profiles"""
     serializer_class = ServiceProviderSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsProviderUser]
+    authentication_classes = [FlexibleTokenAuthentication]
     filter_backends = [filters.SearchFilter, DjangoFilterBackend]
     search_fields = ['business_name', 'user__first_name', 'user__last_name', 'city', 'bio']
     
@@ -63,14 +80,49 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get', 'put', 'patch'])
     def me(self, request):
         """Get or update the provider profile of the current user"""
-        if request.user.role != 'provider':
-            return error_response(
-                "You must have a provider role to access this endpoint. Please update your role first.",
-                status_code=status.HTTP_403_FORBIDDEN
-            )
+        # Check for token in query params if not authenticated via header
+        if not request.user.is_authenticated:
+            # Try to get token from query params
+            token_param = request.query_params.get('Authorization') or request.query_params.get('token')
+            if token_param:
+                # Strip 'Token ' prefix if it exists
+                if token_param.startswith('Token '):
+                    token_param = token_param[6:]
+                
+                # Try to authenticate with this token
+                try:
+                    from rest_framework.authtoken.models import Token
+                    token = Token.objects.get(key=token_param)
+                    user = token.user
+                    request.user = user
+                except Exception as e:
+                    return error_response(
+                        "Invalid token provided in query parameter. Please use the Authorization header instead.",
+                        status_code=status.HTTP_401_UNAUTHORIZED
+                    )
+            else:
+                return error_response(
+                    "Authentication credentials were not provided. Please include an Authorization header.",
+                    status_code=status.HTTP_401_UNAUTHORIZED
+                )
         
+        # Create a provider profile regardless of role
         provider, created = ServiceProvider.objects.get_or_create(user=request.user)
         
+        # If user doesn't have provider role yet, give helpful information
+        if request.user.role != 'provider':
+            # For GET requests, return the profile but with a warning
+            if request.method == 'GET':
+                serializer = self.get_serializer(provider)
+                data = serializer.data
+                return Response({
+                    "warning": "Your user account doesn't have the provider role yet. To become a provider, please update your role using the /api/profile/users/update_role/ endpoint with {'role': 'provider'}.",
+                    "data": data,
+                    "role_update_endpoint": "/api/profile/users/update_role/",
+                    "current_role": request.user.role
+                })
+        
+        # Normal flow for all users
         if request.method == 'GET':
             serializer = self.get_serializer(provider)
             return Response(serializer.data)
@@ -128,10 +180,12 @@ class ServiceProviderViewSet(viewsets.ModelViewSet):
         """Set the authenticated user as the provider owner"""
         serializer.save(user=self.request.user)
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ProviderDocumentViewSet(viewsets.ModelViewSet):
     """ViewSet for provider documents"""
     serializer_class = ProviderDocumentSerializer
     permission_classes = [permissions.IsAuthenticated]
+    authentication_classes = [FlexibleTokenAuthentication]
     parser_classes = [parsers.MultiPartParser, parsers.FormParser]
     
     def get_queryset(self):
