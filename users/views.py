@@ -88,12 +88,14 @@ class CustomLogoutView(APIView):
 
 # Note: API views using TokenAuthentication do not need CSRF protection
 # Our middleware exempts these automatically based on URL pattern
+@method_decorator(csrf_exempt, name='dispatch')
 class UserViewSet(viewsets.ModelViewSet):
     """
     ViewSet for viewing and editing User instances.
     """
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
+    authentication_classes = [FlexibleTokenAuthentication]
     
     def get_queryset(self):
         # Return only the current user (for security)
@@ -137,12 +139,14 @@ class UserViewSet(viewsets.ModelViewSet):
             message=f"Role successfully updated to {role}"
         )
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ParentViewSet(viewsets.ModelViewSet):
     """
     ViewSet for viewing and editing Parent instances.
     """
     serializer_class = ParentSerializer
     permission_classes = [permissions.IsAuthenticated]
+    authentication_classes = [FlexibleTokenAuthentication]
     
     def get_queryset(self):
         # Users can only see their own parent profile
