@@ -39,6 +39,7 @@ urlpatterns = [
     path('dj-rest-auth/logout/', CustomLogoutView.as_view(), name='rest_logout'),
     path('dj-rest-auth/user/', EnhancedUserDetailsView.as_view(), name='rest_user_details'),
     path('dj-rest-auth/password/reset/confirm/', custom_password_reset_confirm, name='rest_password_reset_confirm'),
+    path('dj-rest-auth/password/reset/confirm', custom_password_reset_confirm, name='rest_password_reset_confirm_no_slash'),
 
     # dj-rest-auth endpoints
     path('dj-rest-auth/', include('dj_rest_auth.urls')),

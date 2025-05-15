@@ -74,6 +74,15 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
     """
     password_reset_form_class = PasswordResetForm
     
+    def save(self):
+        request = self.context.get('request')
+        email = self.validated_data.get('email', '')
+        print(f"[DEBUG] Password reset initiated for email: {email}")
+        
+        # Call the parent save method
+        super().save()
+        print(f"[DEBUG] Password reset email sent to: {email}")
+    
     def get_email_options(self):
         # Try to detect the environment from the request
         request = self.context.get('request')
@@ -105,6 +114,8 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
         # Ensure we have a domain
         if not domain:
             domain = 'kidzgo.duckdns.org'  # Ultimate fallback
+        
+        print(f"[DEBUG] Password reset using domain: {domain}")
         
         return {
             'subject_template_name': 'reset_password/password_reset_subject.txt',

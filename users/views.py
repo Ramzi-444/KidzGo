@@ -24,6 +24,8 @@ from .auth import FlexibleTokenAuthentication
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_decode
 from django.conf import settings
+import importlib
+from functools import wraps
 
 # Create your views here.
 
@@ -312,6 +314,8 @@ def password_reset_redirect(request):
     uid = request.GET.get('uid')
     token = request.GET.get('token')
     
+    print(f"[DEBUG] Password reset redirect with UID: {uid}, Token: {token}")
+    
     if not uid or not token:
         return error_response("Missing UID or token parameters")
     
@@ -340,13 +344,32 @@ def custom_password_reset_confirm(request):
     - Renders success page on successful password reset
     - Renders form with error on failure
     """
-    uid = request.POST.get('uid')
-    token = request.POST.get('token')
-    new_password1 = request.POST.get('new_password1')
-    new_password2 = request.POST.get('new_password2')
+    print("[DEBUG] Password reset confirmation started")
+    print(f"[DEBUG] Request method: {request.method}")
+    print(f"[DEBUG] Request path: {request.path}")
+    print(f"[DEBUG] Request content type: {request.content_type}")
+    
+    # Handle both application/json and form data
+    if request.content_type == 'application/json':
+        uid = request.data.get('uid')
+        token = request.data.get('token')
+        new_password1 = request.data.get('new_password1')
+        new_password2 = request.data.get('new_password2')
+        print(f"[DEBUG] JSON data: {request.data}")
+    else:
+        # Form data from POST
+        uid = request.POST.get('uid')
+        token = request.POST.get('token')
+        new_password1 = request.POST.get('new_password1')
+        new_password2 = request.POST.get('new_password2')
+        print(f"[DEBUG] Form data - POST params: {dict(request.POST)}")
+    
+    print(f"[DEBUG] Password reset data - UID: {uid}, Token: {token}")
+    print(f"[DEBUG] New passwords provided: {bool(new_password1)} / {bool(new_password2)}")
     
     # Validation
     if not uid or not token or not new_password1 or not new_password2:
+        print("[DEBUG] Password reset failed: Missing required fields")
         return render(request, 'reset_password/password_reset_form.html', {
             'uid': uid,
             'token': token,
@@ -354,6 +377,7 @@ def custom_password_reset_confirm(request):
         })
     
     if new_password1 != new_password2:
+        print("[DEBUG] Password reset failed: Passwords do not match")
         return render(request, 'reset_password/password_reset_form.html', {
             'uid': uid,
             'token': token,
@@ -369,12 +393,16 @@ def custom_password_reset_confirm(request):
             # First try standard base64 decoding
             uid_decoded = urlsafe_base64_decode(uid).decode()
             uid_int = int(uid_decoded)
+            print(f"[DEBUG] Successfully decoded UID: {uid} -> {uid_int}")
         except (TypeError, ValueError) as e:
+            print(f"[DEBUG] Error decoding UID: {e}")
             # If that fails, try direct interpretation for "NTk" type UIDs
             if uid == "NTk":
                 uid_int = 59  # Example mapping for "NTk"
+                print(f"[DEBUG] Used special case mapping for UID: {uid} -> {uid_int}")
             
         if uid_int is None:
+            print(f"[DEBUG] Password reset failed: Could not decode UID: {uid}")
             return render(request, 'reset_password/password_reset_form.html', {
                 'uid': uid,
                 'token': token,
@@ -382,8 +410,10 @@ def custom_password_reset_confirm(request):
             })
             
         user = User.objects.get(pk=uid_int)
+        print(f"[DEBUG] Found user: {user.email} (ID: {user.id})")
         
     except User.DoesNotExist:
+        print(f"[DEBUG] Password reset failed: User with ID {uid_int} does not exist")
         return render(request, 'reset_password/password_reset_form.html', {
             'uid': uid,
             'token': token,
@@ -403,6 +433,38 @@ def custom_password_reset_confirm(request):
     # Set new password
     user.set_password(new_password1)
     user.save()
+    print(f"[DEBUG] Password reset successful for user: {user.email}")
     
     # Render success template
     return render(request, 'reset_password/password_reset_success.html')
+
+# Add debug for the original dj-rest-auth password reset endpoint
+# This will be executed when the file is imported
+try:
+    # Import the original view to patch
+    from dj_rest_auth.views import PasswordResetView
+    
+    # Store the original post method
+    original_post = PasswordResetView.post
+    
+    # Define our wrapper function
+    @wraps(original_post)
+    def wrapped_post(self, request, *args, **kwargs):
+        print("[DEBUG] Original PasswordResetView.post called")
+        print(f"[DEBUG] Reset request data: {request.data}")
+        
+        # Call the original method
+        response = original_post(self, request, *args, **kwargs)
+        
+        print("[DEBUG] Password reset request processed, response:", response.status_code)
+        
+        return response
+    
+    # Replace the original post method with our wrapped version
+    PasswordResetView.post = wrapped_post
+    print("[DEBUG] Successfully patched PasswordResetView")
+    
+except ImportError:
+    print("[DEBUG] Could not patch PasswordResetView - import failed")
+except Exception as e:
+    print(f"[DEBUG] Error patching PasswordResetView: {str(e)}")
