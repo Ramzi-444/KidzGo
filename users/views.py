@@ -14,7 +14,7 @@ from kidzgo.utils import format_validation_errors, error_response, success_respo
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from rest_framework.views import APIView
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import authenticate, get_user_model, logout
 from rest_framework.authtoken.models import Token
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -310,7 +310,14 @@ def password_reset_redirect(request):
     
     This view receives the UID and token from the email link and displays a form
     where the user can reset their password.
+    
+    Also logs out any currently logged in user for security.
     """
+    # Log out any currently logged in user
+    if request.user.is_authenticated:
+        print(f"[DEBUG] Logging out user {request.user.email} during password reset")
+        logout(request)
+    
     uid = request.GET.get('uid')
     token = request.GET.get('token')
     
@@ -344,6 +351,11 @@ def custom_password_reset_confirm(request):
     - Renders success page on successful password reset
     - Renders form with error on failure
     """
+    # Log out any currently logged in user
+    if request.user.is_authenticated:
+        print(f"[DEBUG] Logging out user {request.user.email} during password reset confirmation")
+        logout(request)
+    
     print("[DEBUG] Password reset confirmation started")
     print(f"[DEBUG] Request method: {request.method}")
     print(f"[DEBUG] Request path: {request.path}")

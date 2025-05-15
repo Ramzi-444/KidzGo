@@ -108,12 +108,12 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
                     domain = request_host  # Fallback to the request host
         else:
             # No request context, use SITE_URL from settings
-            site_url = getattr(settings, 'SITE_URL', 'kidzgo.up.railway.app')
+            site_url = getattr(settings, 'SITE_URL', 'kidzgo.duckdns.org')
             domain = site_url.replace('http://', '').replace('https://', '')
         
         # Ensure we have a domain
         if not domain:
-            domain = 'kidzgo.up.railway.app'  # Ultimate fallback
+            domain = 'kidzgo.duckdns.org'  # Ultimate fallback
         
         print(f"[DEBUG] Password reset using domain: {domain}")
         
