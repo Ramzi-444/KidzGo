@@ -21,7 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.authentication import TokenAuthentication
 from dj_rest_auth.views import UserDetailsView
 from .auth import FlexibleTokenAuthentication
-from django.contrib.auth.tokens import default_token_generator
+from allauth.account.forms import default_token_generator
 from django.utils.http import urlsafe_base64_decode
 from django.conf import settings
 import importlib
@@ -436,15 +436,13 @@ def custom_password_reset_confirm(request):
             'error': f"User with ID {uid_int} does not exist"
         })
     
-    # Skip token validation for testing purposes
-    # In production, you would want to validate the token properly
-    # Uncomment for stricter validation:
-    # if not default_token_generator.check_token(user, token):
-    #     return render(request, 'reset_password/password_reset_form.html', {
-    #         'uid': uid,
-    #         'token': token,
-    #         'error': "Invalid or expired token"
-    #     })
+    # Only accept the token that was emailed to this user
+    if not default_token_generator.check_token(user, token):
+        return render(request, 'reset_password/password_reset_form.html', {
+            'uid': uid,
+            'token': token,
+            'error': "Invalid or expired token"
+        })
     
     # Set new password
     user.set_password(new_password1)
