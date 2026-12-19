@@ -10,7 +10,6 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-# CURL localhost:8000/dj-rest-auth/user/ Authorization: Token aa936c7c1c76584cc0a36bd85927f8de82149de9 
 
 from pathlib import Path
 from decouple import config
